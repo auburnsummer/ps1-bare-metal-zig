@@ -7,7 +7,7 @@ const std = @import("std");
 pub fn build(b: *std.Build) void {
     // Target 32-bit MIPS little-endian platform (PS1)
     const target = b.resolveTargetQuery(.{
-        .cpu_arch = .mips,
+        .cpu_arch = .mipsel,
         .os_tag = .freestanding,
         .abi = .eabi,
         .cpu_model = .baseline,

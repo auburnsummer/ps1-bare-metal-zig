@@ -1,5 +1,9 @@
 const std = @import("std");
 
+comptime {
+    _ = @import("./math.zig");
+}
+
 // there are two types of fixed point numbers used in the ps1:
 // 20.12 (which we'll call "A")
 // 16.16 (which we'll call "B")
@@ -49,6 +53,13 @@ pub const FixedPointA = enum(i32) {
         return @enumFromInt(c);
     }
 
+    pub fn abs(a: FixedPointA) FixedPointA {
+        if (a.value() < 0) {
+            return a.mul(@enumFromInt(-1));
+        }
+        return a;
+    }
+
     pub fn mul(a: FixedPointA, b: FixedPointA) FixedPointA {
         // fixed point numbers are basically fractions. so to use base 10 as an example:
         // 2/10 * 4/10 = 8/100.
@@ -64,6 +75,19 @@ pub const FixedPointA = enum(i32) {
             return @enumFromInt(std.math.minInt(i32));
         }
         return @enumFromInt(@as(i32, @truncate(d)));
+    }
+
+    pub fn div(n: FixedPointA, d: FixedPointA) FixedPointA {
+        if (d.value() == 0) {
+            // dividing by 0 saturates
+            return @enumFromInt(std.math.maxInt(i32));
+        }
+        // shift numerator by 12
+        const n_s: i64 = @as(i64, @intCast(n.value())) << 12;
+        // divide by denominator as is. the result returns to 12 fraction bits already.
+        const result_s: i64 = @divFloor(n_s, @as(i64, @intCast(d.value())));
+
+        return @enumFromInt(@as(i32, @truncate(result_s)));
     }
 };
 
@@ -98,12 +122,52 @@ test "20.12 fixed point mul" {
     const fp_1: FixedPointA = @enumFromInt(0x00001_000);
     const fp_2: FixedPointA = @enumFromInt(0x0eeee_eee);
 
-    try expectEqual(fp_1.mul(fp_2).value(), 0x0eeee_eee);
+    try expectEqual(
+        0x0eeee_eee,
+        fp_1.mul(fp_2).value(),
+    );
 
     // overflow test
-    try expectEqual(fp_2.mul(fp_2).value(), std.math.maxInt(i32));
+    try expectEqual(
+        std.math.maxInt(i32),
+        fp_2.mul(fp_2).value(),
+    );
 
     // overflow test the other way
     const fp_3: FixedPointA = @enumFromInt(-0x0eeee_eee);
-    try expectEqual(fp_3.mul(fp_2).value(), std.math.minInt(i32));
+    try expectEqual(
+        std.math.minInt(i32),
+        fp_3.mul(fp_2).value(),
+    );
+}
+
+test "20.12 fixed point div" {
+    const expectEqual = std.testing.expectEqual;
+    const one: FixedPointA = @enumFromInt(0x00001_000);
+    const insect: FixedPointA = @enumFromInt(0x0beee_eee);
+    try expectEqual(
+        0x0beee_eee,
+        insect.div(one).value(),
+    );
+
+    // divide by 2
+    const two: FixedPointA = @enumFromInt(0x00002_000);
+    try expectEqual(
+        0x05f77_777,
+        insect.div(two).value(),
+    );
+
+    // divide by 0.5 (multiply by 2)
+    const half: FixedPointA = @enumFromInt(0x00000_800);
+    try expectEqual(
+        0x17ddd_ddc,
+        insect.div(half).value(),
+    );
+
+    // saturates on 0
+    const zero: FixedPointA = @enumFromInt(0x00000_000);
+    try expectEqual(
+        std.math.maxInt(i32),
+        insect.div(zero).value(),
+    );
 }

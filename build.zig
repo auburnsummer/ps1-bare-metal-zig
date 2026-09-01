@@ -40,6 +40,7 @@ pub fn build(b: *std.Build) void {
     addExample(b, check, target, optimize, ps1_mod, runtime_mod, "05_palettes");
     addExample(b, check, target, optimize, ps1_mod, runtime_mod, "06_fonts");
     addExample(b, check, target, optimize, ps1_mod, runtime_mod, "07_orderingTable");
+    addExample(b, check, target, optimize, ps1_mod, runtime_mod, "08a_spinningCubeManual");
 }
 
 fn addExample(

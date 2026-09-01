@@ -91,6 +91,49 @@ pub const FixedPointA = enum(i32) {
     }
 };
 
+// angle (with 2^15 units/circle)
+pub fn sin(angle: i32) FixedPointA {
+    var x: i32 = angle;
+    const qN: i32 = 13;
+    const qA: i32 = 12;
+    const B: i32 = 19900;
+    const C: i32 = 3516;
+
+    const c = x << (30 - qN);
+    x -= 1 << qN;
+
+    x = x << (31 - qN);
+    x = x >> (31 - qN);
+    x = x * x >> (2 * qN - 14);
+
+    var y = B - (x * C >> 14);
+    y = (1 << qA) - (x * y >> 16);
+
+    if (c >= 0) {
+        return @enumFromInt(y);
+    } else {
+        return @enumFromInt(-y);
+    }
+}
+
+pub fn cos(angle: i32) FixedPointA {
+    const angle2 = angle + ((1 << 15) / 4);
+    return sin(angle2);
+}
+
+test "sin" {
+    const expectEqual = std.testing.expectEqual;
+
+    const FULL_CIRCLE = 1 << 15;
+    const NINETY_DEGREES = FULL_CIRCLE / 4;
+    const FOURTY_FIVE_DEGREES = NINETY_DEGREES / 2;
+
+    try expectEqual(sin(0).value(), 0);
+    try expectEqual(sin(FULL_CIRCLE).value(), 0);
+    try expectEqual(sin(NINETY_DEGREES).value(), 0x00001_000);
+    try expectEqual(sin(FOURTY_FIVE_DEGREES).value(), 0x00000_b5c);
+}
+
 test "20.12 fixed point int" {
     const expectEqual = std.testing.expectEqual;
     const fp: FixedPointA = @enumFromInt(0x00001_000);

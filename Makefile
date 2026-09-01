@@ -29,7 +29,8 @@ all: build/00_helloWorld.psexe\
 	build/04_textures.psexe \
 	build/05_palettes.psexe \
 	build/06_fonts.psexe \
-	build/07_orderingTable.psexe
+	build/07_orderingTable.psexe \
+	build/08a_spinningCubeManual.psexe
 
 .DEFAULT_GOAL := all
 
@@ -145,3 +146,16 @@ build/07_orderingTable.elf: $(shell find -L src/07_orderingTable src/ps1 src/run
 
 build/07_orderingTable.psexe: build/07_orderingTable.elf
 	uv run ./tools/convertExecutable.py build/07_orderingTable.elf build/07_orderingTable.psexe
+
+build/08a_spinningCubeManual.elf: $(shell find -L src/08a_spinningCubeManual src/ps1 src/runtime src/entry.zig -type f)
+	zig build-exe \
+		$(ZIG_FLAGS) \
+		$(ENTRY_MODULE) \
+		--dep ps1 --dep runtime \
+		-Mmain=./src/08a_spinningCubeManual/main.zig \
+		$(SHARED_MODULES) \
+		--script ./build_helpers/executable.ld \
+		-femit-bin=build/08a_spinningCubeManual.elf
+
+build/08a_spinningCubeManual.psexe: build/08a_spinningCubeManual.elf
+	uv run ./tools/convertExecutable.py build/08a_spinningCubeManual.elf build/08a_spinningCubeManual.psexe

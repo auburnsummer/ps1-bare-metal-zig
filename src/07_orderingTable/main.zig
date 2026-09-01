@@ -1,3 +1,39 @@
+// /*
+//  * ps1-bare-metal - (C) 2023-2025 spicyjpeg
+//. * ps1-bare-metal-zig - 2026 auburnsummer
+//  *
+//  * Permission to use, copy, modify, and/or distribute this software for any
+//  * purpose with or without fee is hereby granted, provided that the above
+//  * copyright notice and this permission notice appear in all copies.
+//  *
+//  * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+//  * REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+//  * AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+//  * INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+//  * LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+//  * OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+//  * PERFORMANCE OF THIS SOFTWARE.
+//  */
+
+// /*
+//  * We have seen pretty much every core feature of the PS1's GPU at this point.
+//  * However, an important piece of functionality is still missing: we do not know
+//  * how to control the order the GPU processes our linked list packets in. This
+//  * may not sound particularly useful for 2D graphics but is crucial for 3D, as
+//  * we'll have to sort our polygons by distance to make sure items closest to the
+//  * camera are drawn last (the GPU has no depth buffer to help with this).
+//  *
+//  * Fortunately, linked lists lend themselves well to manipulation and sorting.
+//  * The DMA unit, which we've only used for its GPU channel so far, includes
+//  * another channel known as OTC, which can quickly generate a series of empty
+//  * (header-only) GPU DMA packets linked to each other and write them to RAM.
+//  * These packets will form what's known as an ordering table, a chain of dummy
+//  * packets whose purpose is to serve as "anchor points" for other packets to be
+//  * linked to. By having an ordering table with N items it is thus possible to
+//  * have N different "buckets" to sort packets into, with the ordering table
+//  * linking all buckets together and making sure the GPU draws them in order.
+//  */
+
 const std = @import("std");
 const gpu = @import("runtime").gpu;
 const logging = @import("runtime").logging;

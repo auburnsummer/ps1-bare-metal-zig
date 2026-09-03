@@ -264,7 +264,6 @@ pub const DmaTable = struct {
             .arena = arena,
             .anchors = anchors,
         };
-        std.log.info("ok {*}", .{anchors.ptr});
         // Ask DMA to write the initial ordering table to the memory we just allocated.
         table.clearOrderingTable();
         return table;

@@ -137,15 +137,28 @@ pub const Vec3 = struct {
         };
     }
 
+    pub fn from2D(self: Vec2) Vec3 {
+        return .{
+            .x = self.x,
+            .y = self.y,
+            .z = .fromInt(0),
+        };
+    }
+
     pub fn to2D(self: Vec3) Vec2 {
         // the "projector screen" we'll say is the plane at z=1
-        // and the "camera" is at 0, 0, 0
-        // so what I want is, if I draw a line from 0, 0, 0 to here,
+        // and the "camera" is at sw/2, sh/2, 0
+        // so what I want is, if I draw a line from the camera to ths point,
         // on the point where z=1, what is the x and y?
-        // to make z=1 I'd divide by z, so it's just divide x and y by z as well
+        // I guess technically this means the camera is always "pointing" towards
+        // positive z. ah well good enough for now :)
+        // as z moves from 0 to z, x moves from camera.x to self.x, and y moves from camera.y to self.y
+        // so I want to find the difference, and add a proportion of that difference to the x and y depending on how far away z is
+        const x_diff = self.x.subtract(camera.x);
+        const y_diff = self.y.subtract(camera.y);
         return .{
-            .x = self.x.div(self.z),
-            .y = self.y.div(self.z),
+            .x = camera.x.add(x_diff.div(self.z)),
+            .y = camera.y.add(y_diff.div(self.z)),
         };
     }
 };
@@ -171,6 +184,77 @@ pub const Matrix33 = struct {
     g: fixed.FixedPointA,
     h: fixed.FixedPointA,
     i: fixed.FixedPointA,
+
+    /// Return a matrix that rolls a vector (rotation around z axis)
+    pub fn roll(angle: i32) Matrix33 {
+        // i [1 0 0] becomes [cos sin 0]
+        // j [0 1 0] becomes [-sin cos 0]
+        // z [0 0 1] stays [0 0 1]
+
+        const cos = fixed.cos(angle);
+        const sin = fixed.sin(angle);
+        const nsin = sin.mul(.fromInt(-1));
+        const zero: fixed.FixedPointA = .fromInt(0);
+        const one: fixed.FixedPointA = .fromInt(1);
+
+        return .{
+            .a = cos,
+            .b = nsin,
+            .c = zero,
+            .d = sin,
+            .e = cos,
+            .f = zero,
+            .g = zero,
+            .h = zero,
+            .i = one,
+        };
+    }
+
+    /// Return a matrix that pitches a vector (rotation around x axis)
+    pub fn pitch(angle: i32) Matrix33 {
+        // i [1 0 0] stays [1 0 0]
+        // j [0 1 0] becomes [0 cos -sin]
+        // z [0 0 1] becomes [0 sin cos]
+        const cos = fixed.cos(angle);
+        const sin = fixed.sin(angle);
+        const nsin = sin.mul(.fromInt(-1));
+        const zero: fixed.FixedPointA = .fromInt(0);
+        const one: fixed.FixedPointA = .fromInt(1);
+        return .{
+            .a = one,
+            .b = zero,
+            .c = zero,
+            .d = zero,
+            .e = cos,
+            .f = sin,
+            .g = zero,
+            .h = nsin,
+            .i = cos,
+        };
+    }
+
+    /// return a matrix that yaws a vector (rotation around y axis)
+    pub fn yaw(angle: i32) Matrix33 {
+        // i [1 0 0] becomes [cos 0 sin]
+        // j [0 1 0] stays [0 1 0]
+        // z [0 0 1] becomes [-sin 0 cos]
+        const cos = fixed.cos(angle);
+        const sin = fixed.sin(angle);
+        const nsin = sin.mul(.fromInt(-1));
+        const zero: fixed.FixedPointA = .fromInt(0);
+        const one: fixed.FixedPointA = .fromInt(1);
+        return .{
+            .a = cos,
+            .b = zero,
+            .c = nsin,
+            .d = zero,
+            .e = one,
+            .f = zero,
+            .g = sin,
+            .h = zero,
+            .i = cos,
+        };
+    }
 };
 
 fn fpToU16(fp: fixed.FixedPointA) u16 {
@@ -179,30 +263,29 @@ fn fpToU16(fp: fixed.FixedPointA) u16 {
     return @truncate(a2);
 }
 
-const radius: fixed.FixedPointA = .fromInt(50);
+const radius: fixed.FixedPointA = .fromInt(200);
 
-const centre: Vec2 = .{
+const centre: Vec3 = .{
     .x = .fromInt(screen_width / 2),
     .y = .fromInt(screen_height / 2),
+    .z = .fromInt(10),
 };
 
-const centre_x: fixed.FixedPointA = .fromInt(screen_width / 2);
-const centre_y: fixed.FixedPointA = .fromInt(screen_height / 2);
+const camera: Vec3 = .{
+    .x = .fromInt(screen_width / 2),
+    .y = .fromInt(screen_height / 2),
+    .z = .fromInt(0),
+};
 
 const ONE_TWENTY_DEGREES = (1 << 15) / 3;
 
-const init_rotation: Matrix22 = .{
-    .a = fixed.cos(ONE_TWENTY_DEGREES),
-    .b = fixed.sin(ONE_TWENTY_DEGREES).mul(.fromInt(-1)),
-    .c = fixed.sin(ONE_TWENTY_DEGREES),
-    .d = fixed.cos(ONE_TWENTY_DEGREES),
-};
+const init_rotation: Matrix33 = .roll(ONE_TWENTY_DEGREES);
 
-const p1: Vec2 = .i;
+const p1: Vec3 = .from2D(.i);
 
-const p2: Vec2 = p1.mulMat(init_rotation);
+const p2: Vec3 = p1.mulMat(init_rotation);
 
-const p3: Vec2 = p2.mulMat(init_rotation);
+const p3: Vec3 = p2.mulMat(init_rotation);
 
 pub fn main() noreturn {
     logging.initSerialIo();
@@ -217,7 +300,9 @@ pub fn main() noreturn {
 
     var using_second_frame: bool = false;
 
-    var angle: i32 = 0;
+    var roll_angle: i32 = 100;
+    // const roll_angle: i32 = 0;
+
     while (true) {
         const frame_x: u10 = if (using_second_frame) screen_width else 0;
         const frame_y = 0;
@@ -228,15 +313,24 @@ pub fn main() noreturn {
         const allocator = fba.allocator();
         using_second_frame = !using_second_frame;
 
-        const mat: Matrix22 = .{
-            .a = fixed.cos(angle),
-            .b = fixed.sin(angle).mul(.fromInt(-1)),
-            .c = fixed.sin(angle),
-            .d = fixed.cos(angle),
-        };
-        const p1_t = p1.mulMat(mat).scale(radius).add(centre);
-        const p2_t = p2.mulMat(mat).scale(radius).add(centre);
-        const p3_t = p3.mulMat(mat).scale(radius).add(centre);
+        const mat: Matrix33 = .pitch(roll_angle);
+
+        std.log.info("{x}", .{roll_angle});
+        std.log.info("{x} {x} {x}", .{ mat.a, mat.b, mat.c });
+        std.log.info("{x} {x} {x}", .{ mat.d, mat.e, mat.f });
+        std.log.info("{x} {x} {x}", .{ mat.g, mat.h, mat.i });
+
+        const p1_3 = p1.mulMat(mat).scale(radius).add(centre);
+        const p2_3 = p2.mulMat(mat).scale(radius).add(centre);
+        const p3_3 = p3.mulMat(mat).scale(radius).add(centre);
+
+        std.log.info("{x} {x} {x}", .{ p1_3.x, p1_3.y, p1_3.z });
+        std.log.info("{x} {x} {x}", .{ p2_3.x, p2_3.y, p2_3.z });
+        std.log.info("{x} {x} {x}", .{ p3_3.x, p3_3.y, p3_3.z });
+
+        const p1_t = p1_3.to2D();
+        const p2_t = p2_3.to2D();
+        const p3_t = p3_3.to2D();
 
         var table: gpu.DmaTable = .init(allocator, ordering_table_size);
         var packet = table.newPacket(6, 1);
@@ -281,9 +375,9 @@ pub fn main() noreturn {
 
         gpu.sendGpuLinkedList(@ptrCast(&table.anchors[table.anchors.len - 1]));
 
-        angle = angle + 200;
-        if (angle > (1 << 15)) {
-            angle = 0;
+        roll_angle = roll_angle + 1;
+        if (roll_angle > (200)) {
+            roll_angle = 0;
         }
     }
 }

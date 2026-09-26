@@ -85,7 +85,7 @@ pub const FixedPointA = enum(i32) {
         // shift numerator by 12
         const n_s: i64 = @as(i64, @intCast(n.value())) << 12;
         // divide by denominator as is. the result returns to 12 fraction bits already.
-        const result_s: i64 = @divFloor(n_s, @as(i64, @intCast(d.value())));
+        const result_s: i64 = @divTrunc(n_s, @as(i64, @intCast(d.value())));
 
         return @enumFromInt(@as(i32, @truncate(result_s)));
     }

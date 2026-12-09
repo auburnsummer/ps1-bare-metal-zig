@@ -39,7 +39,11 @@
 // terminal window run:
 //  `nc localhost 6699` (or whatever port you configured it to) to see the output.
 
-const psx = @import("ps1").registers;
+const psx = @import("psx");
+const sio = psx.sio;
+const common = psx.common;
+
+const F_CPU = common.F_CPU;
 
 fn printCharacter(char: u8) void {
     // Wait until the serial interface is ready to send a new byte, then write
@@ -48,34 +52,31 @@ fn printCharacter(char: u8) void {
     // *not* send any data until it is asserted. To avoid blocking forever if
     // CTS is not asserted, we check for it manually and exit this function
     // without doing anything.
-    while (psx.SIO_STAT(1).cts and !psx.SIO_STAT(1).tx_ready) {}
+    while (sio.STAT(1).cts and !sio.STAT(1).tx_ready) {}
 
-    if (psx.SIO_STAT(1).cts) {
-        psx.SIO_TX_DATA(1).* = char;
+    if (sio.STAT(1).cts) {
+        sio.DATA(1).* = char;
     }
 }
 
-pub fn main() noreturn {
+// The entry point for our program. Note the two underscores.
+export fn __start() noreturn {
     // Reset the serial interface...
-    psx.SIO_CTRL(1).reset = true;
+    sio.CTRL(1).reset = true;
 
     // ...and initialize it to output data with
     // 8 data bits, 1 stop bit and no parity...
-    psx.SIO_MODE(1).* = psx.SerialIoMode{
+    sio.MODE(1).* = sio.SerialIoMode{
         .baud = .mul1,
         .char_length = .bits_8,
         .stop_bit_length = .bits_1,
     };
 
     // ...at 115200bps.
-    psx.SIO_BAUD(1).* = psx.F_CPU / 115200;
+    sio.BAUD(1).* = F_CPU / 115200;
 
     // Turn SIO1 on.
-    // By the way, if you're confused about what these registers are,
-    // each register is commented with its address in the PS1. You can
-    // look them up at https://psx-spx.consoledev.net/ which gives a
-    // description of each bit.
-    psx.SIO_CTRL(1).* = psx.SerialIoControl{
+    sio.CTRL(1).* = sio.SerialIoControl{
         .tx_enable = true,
         .rx_enable = true,
         .rts = true,

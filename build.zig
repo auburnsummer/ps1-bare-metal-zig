@@ -4,7 +4,15 @@ const LazyPath = std.Build.LazyPath;
 const Module = std.Build.Module;
 const ResolvedTarget = std.Build.ResolvedTarget;
 
-fn addExample(b: *std.Build, target: ResolvedTarget, name: []const u8, path: LazyPath, modpsx: *Module) error{NoSpaceLeft}!void {
+fn addExample(
+    b: *std.Build,
+    target: ResolvedTarget,
+    name: []const u8,
+    path: LazyPath,
+    modpsx: *Module,
+    modcornet: *Module,
+    modrt: *Module,
+) error{NoSpaceLeft}!void {
     var buffer: [64]u8 = @splat(0);
 
     const name_elf = try std.mem.print(&buffer, "{s}.elf", .{name});
@@ -20,6 +28,8 @@ fn addExample(b: *std.Build, target: ResolvedTarget, name: []const u8, path: Laz
         }),
     });
     example.root_module.addImport("psx", modpsx);
+    example.root_module.addImport("cornet", modcornet);
+    example.root_module.addImport("rt", modrt);
     example.setLinkerScript(b.path("tools/executable.ld"));
     example.bundle_compiler_rt = false;
     example.bundle_ubsan_rt = false;
@@ -48,6 +58,37 @@ pub fn build(b: *std.Build) void {
         .optimize = .fast,
     });
 
-    addExample(b, target, "00_helloWorld", b.path("./src/examples/00_helloWorld/main.zig"), modpsx) catch unreachable;
-    addExample(b, target, "01_basicGraphics", b.path("./src/examples/01_basicGraphics/main.zig"), modpsx) catch unreachable;
+    const modcornet = b.addModule("cornet", .{
+        .root_source_file = b.path("src/cornet/root.zig"),
+        .target = target,
+        .optimize = .fast,
+    });
+    modcornet.addImport("psx", modpsx);
+
+    const modrt = b.addModule("rt", .{
+        .root_source_file = b.path("src/rt/root.zig"),
+        .target = target,
+        .optimize = .fast,
+        .no_builtin = true,
+    });
+    modrt.addImport("psx", modrt);
+
+    addExample(
+        b,
+        target,
+        "00_helloWorld",
+        b.path("src/examples/00_helloWorld/main.zig"),
+        modpsx,
+        modcornet,
+        modrt,
+    ) catch unreachable;
+    addExample(
+        b,
+        target,
+        "01_basicGraphics",
+        b.path("src/examples/01_basicGraphics/main.zig"),
+        modpsx,
+        modcornet,
+        modrt,
+    ) catch unreachable;
 }

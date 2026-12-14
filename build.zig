@@ -17,30 +17,42 @@ fn addExample(
 
     const name_elf = try std.mem.print(&buffer, "{s}.elf", .{name});
 
-    const example = b.addExecutable(.{
+    const modexample = b.createModule(.{
+        .root_source_file = path,
+        .target = target,
+        .optimize = .fast,
+    });
+
+    modexample.addImport("psx", modpsx);
+    modexample.addImport("cornet", modcornet);
+    modexample.addImport("rt", modrt);
+
+    const entry = b.addExecutable(.{
         .name = name_elf,
         .use_lld = true,
         .use_llvm = true,
         .root_module = b.createModule(.{
-            .root_source_file = path,
+            .root_source_file = b.path("src/examples/entry.zig"),
             .target = target,
             .optimize = .fast,
         }),
     });
-    example.root_module.addImport("psx", modpsx);
-    example.root_module.addImport("cornet", modcornet);
-    example.root_module.addImport("rt", modrt);
-    example.setLinkerScript(b.path("tools/executable.ld"));
-    example.bundle_compiler_rt = false;
-    example.bundle_ubsan_rt = false;
+    entry.root_module.addImport("main", modexample);
+    entry.root_module.addImport("psx", modpsx);
+    entry.root_module.addImport("cornet", modcornet);
+    entry.root_module.addImport("rt", modrt);
 
-    b.installArtifact(example);
+    entry.setLinkerScript(b.path("tools/executable.ld"));
+    entry.bundle_compiler_rt = false;
+    entry.bundle_ubsan_rt = false;
+
+    b.installArtifact(entry);
 
     const out_path = try std.mem.print(&buffer, "zig-out/bin/{s}.psexe", .{name});
 
     const tool_run = b.addSystemCommand(&.{"python"});
     tool_run.addArg("./tools/convertExecutable.py");
-    tool_run.addFileArg2(example.getEmittedBin(), .{});
+    tool_run.addFileArg2(entry.getEmittedBin(), .{});
     tool_run.addFileArg2(b.path(out_path), .{});
 
     b.getInstallStep().dependOn(&tool_run.step);

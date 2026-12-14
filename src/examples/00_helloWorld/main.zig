@@ -59,8 +59,8 @@ fn printCharacter(char: u8) void {
     }
 }
 
-// The entry point for our program. Note the two underscores.
-export fn __start() noreturn {
+// The entry point for our program.
+pub fn main() noreturn {
     // Reset the serial interface...
     sio.CTRL(1).reset = true;
 

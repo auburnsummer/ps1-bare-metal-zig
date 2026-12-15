@@ -26,5 +26,7 @@ export fn __start() noreturn {
     const len = bss_end - bss_start;
     @memset(bss_start[0..len], 0);
 
+    cornet.interrupts.disableInterruptHandlers();
+
     main_module.main();
 }

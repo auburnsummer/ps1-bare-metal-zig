@@ -5,12 +5,10 @@ const std = @import("std");
 const stdio = cornet.stdio;
 
 pub fn main() noreturn {
+    // This sets up SIO1 in the same way as 00_helloWorld does.
+    // After this is called, we may use `std.log.info` etc to print to SIO1.
     stdio.enableSio1Logging();
-    while (true) {
-        stdio.printSio1Character('a');
-        stdio.printSio1Character('b');
-        stdio.printSio1Character('c');
-        stdio.printSio1Character('\n');
-        std.log.info("hello", .{});
-    }
+    std.log.info("Hello World!", .{});
+
+    while (true) {}
 }

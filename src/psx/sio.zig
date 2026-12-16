@@ -18,23 +18,38 @@ pub const SerialIoControl = packed struct(u16) {
         port_1,
         port_2,
     };
+    ///   0     TXEN    TX Enable                (0=Disable, 1=Enable)
     tx_enable: bool = false,
+    ///   1     DTR     DTR Output Level         (0=Off, 1=On)
     dtr: bool = false,
+    ///   2     RXEN    RX Enable                (SIO1: 0=Disable, 1=Enable)  ;Disable also clears RXFIFO
+    /// (SIO0: 0=only receive when /CS low, 1=force receiving single byte)
     rx_enable: bool = false,
+    ///   3     BRK     (SIO1) TX Output Level   (0=Normal, 1=Inverted, during Inactivity & Stop bits)
     invert: bool = false,
-    acknowledge: bool = false,
+    ///   4     ERRRST  Acknowledge              (0=No change, 1=Reset SR.Bits 3,4,5,9)      (W)
+    ack: bool = false,
+    ///   5     RTS     (SIO1) RTS Output Level  (0=Off, 1=On)
     rts: bool = false,
+    ///   6     INTRST  Reset                    (0=No change, 1=Reset most registers to zero) (W)
     reset: bool = false,
+    ///   7     ?       (SIO1) unknown?          (read/write-able when FACTOR non-zero) (otherwise always zero)
     _padding: u1 = 0,
+    ///   8-9   BUFSZ   RX Interrupt Mode        (0..3 = IRQ when RX FIFO contains 1,2,4,8 bytes)
     rx_irq_mode: RxInterruptMode = .bytes_1,
+    ///   10    TXIEN   TX Interrupt Enable      (0=Disable, 1=Enable) ;when SR.0-or-2 ;Ready
     tx_irq_enable: bool = false,
+    ///   11    RXIEN   RX Interrupt Enable      (0=Disable, 1=Enable) ;when N bytes in RX FIFO
     rx_irq_enable: bool = false,
+    ///   12    DSRIEN  DSR Interrupt Enable     (0=Disable, 1=Enable) ;when SR.7  ;DSR high or /ACK low
     dsr_irq_enable: bool = false,
+    ///   13    PORT?   (SIO0) Port Select       (0=port 1, 1=port 2) (/CS pulled low when bit 1 set)
     port: Sio0PortSelect = .port_1,
+    ///   14-15         Not used                 (always zero)
     _padding1: u2 = 0,
 };
 
-// Note on naming conventions: anything that is memory mapped to a hardware register is getting LOUD_YELLING_CASE.
+// Note on naming conventions: anything that is memory mapped to a hardware register is getting UPPERCASE.
 // This is somewhat against Zig naming convention but I think it's nice to be able to tell at a glance
 // when something is a peripheral.
 /// 0x1f80104a + 0x10*N: CR (control register)
@@ -44,17 +59,29 @@ pub fn CTRL(comptime n: u1) *volatile SerialIoControl {
 }
 
 pub const SerialIoStat = packed struct(u32) {
+    ///   0     TXRDY   TX FIFO Not Full         (1=Ready for new byte)  (depends on CTS) (TX requires CTS)
     tx_ready: bool = false,
+    ///   1     RXRDY   RX FIFO Not Empty        (0=Empty, 1=Data available)
     rx_data: bool = false,
+    ///   2     TXU     TX Idle                  (1=Idle/Finished)       (depends on TXEN and on CTS)
     tx_idle: bool = false,
+    ///   3     PERROR  RX Parity Error          (0=No, 1=Error; Wrong Parity, when enabled) (sticky)
     rx_parity_error: bool = false,
+    ///   4     OE      (SIO1) RX FIFO Overrun   (0=No, 1=Error; received more than 8 bytes) (sticky)
     rx_fifo_overrun: bool = false,
+    ///   5     FE      (SIO1) RX Framing Error  (0=No, 1=Error; Bad Stop Bit) (when RXEN)   (sticky)
     rx_bad_stop_bit: bool = false,
+    ///   6     BRK?    (SIO1) RX Input Level    (0=Normal, 1=Inverted) ;only AFTER receiving Stop Bit
     rx_inverted: bool = false,
+    ///   7     DSR     DSR Input Level          (0=Off, 1=On) (remote DTR) ;DSR not required to be on
     dsr_on: bool = false,
+    ///   8     CTS     (SIO1) CTS Input Level   (0=Off, 1=On) (remote RTS) ;CTS required for TX
     cts: bool = false,
+    ///   9     IRQ     Interrupt Request        (0=None, 1=IRQ) (See CR.Bit4,10-12)   (sticky)
     interrupt: bool = false,
+    ///   10            Not used                 (always zero)
     unknown: bool = false,
+    ///   11-31 ?       Baudrate Timer           (15-21 bit timer, decrementing at 33MHz)
     baudrate_timer: u21 = 0,
 };
 
@@ -88,12 +115,19 @@ pub const SerialIoMode = packed struct(u16) {
         even,
         odd,
     };
+    ///   0-1  BR     Baudrate Reload Factor  (1=MUL1, 2=MUL16, 3=MUL64) (or 0=MUL1 on SIO0, STOP on SIO1)
     baud: BaudrateReloadFactor = .stop,
+    ///   2-3  CHLEN  Character Length        (0=5 bits, 1=6 bits, 2=7 bits, 3=8 bits)
     char_length: CharacterLength = .bits_5,
+    ///   4    PEN    Parity Enable           (0=No, 1=Enable)
     parity_enable: bool = false,
+    ///   5    P      Parity Type             (0=Odd, 1=Even)
     parity_type: ParityType = .even,
+    ///   6-7  SB     (SIO1) stop bit length  (0=Reserved/1bit, 1=1bit, 2=1.5bits, 3=2bits)
     stop_bit_length: StopBitLength = .bits_1,
+    ///   8    CPOL?  (SIO0) clock polarity   (0=High when idle, 1=Low when idle)
     clock_polarity: bool = false,
+    ///   9-15        Not used                (always zero)
     _padding: u7 = 0,
 };
 

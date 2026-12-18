@@ -1,4 +1,5 @@
-//   31    ODE   Drawing even/odd lines in interlace mode (0=Even or Vblank, 1=Odd)
+const common = @import("./common.zig");
+const KSEG1 = common.KSEG1;
 
 pub const DmaDirection = enum(u2) {
     /// DMA is off.
@@ -27,7 +28,7 @@ pub const HorizontalResolution = enum(u3) {
     res_640 = 0b110,
 };
 
-pub const VerticalResolution = enum(u2) {
+pub const VerticalResolution = enum(u1) {
     /// 256 on PAL
     res_240,
     /// 512 on PAL
@@ -107,3 +108,12 @@ pub const GpuStat = packed struct(u32) {
     ///   31    ODE   Drawing even/odd lines in interlace mode (0=Even or Vblank, 1=Odd)
     interlace_odd: bool = false,
 };
+
+/// 0x1f801814: GP1 (GPU status register, when read)
+/// REF: https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gpu-status-register
+pub const STAT: *volatile GpuStat = @ptrFromInt(KSEG1 + 0x1f80_1814);
+
+///   0x1f801814  GP1   Write  Send GP1 Commands (Display Control) (and DMA Control)
+pub const GP1: *volatile u32 = @ptrFromInt(KSEG1 + 0x1f80_1814);
+
+pub const GP0: *volatile u32 = @ptrFromInt(KSEG1 + 0x1f80_1810);

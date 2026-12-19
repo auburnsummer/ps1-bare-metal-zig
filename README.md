@@ -1,4 +1,4 @@
-This is a rough port of [ps1-bare-metal](https://github.com/spicyjpeg/ps1-bare-metal) to Zig.
+This is a WIP rough port of [ps1-bare-metal](https://github.com/spicyjpeg/ps1-bare-metal) to Zig.
 
 The primary motivation is learning low-level/embedded programming, game programming, and Zig.
 This is not intended to be a primary resource for PlayStation 1 development in general.

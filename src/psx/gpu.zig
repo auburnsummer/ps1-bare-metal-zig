@@ -1,6 +1,8 @@
 const common = @import("./common.zig");
 const KSEG1 = common.KSEG1;
 
+const gp0 = @import("./gp0.zig");
+
 pub const DmaDirection = enum(u2) {
     /// DMA is off.
     off,

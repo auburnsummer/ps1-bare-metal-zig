@@ -88,26 +88,42 @@ pub fn main() noreturn {
     // in VRAM we are allowed to draw). All X/Y coordinates will be relative to
     // the origin point we set here.
     waitForGp0Ready();
-    gpu.GP0.* = gp0.setPage(.{}, .{
-        .dither = true,
-    });
-    gpu.GP0.* = gp0.fbOffset1(.{
-        .x = 0,
-        .y = 0,
-    });
-    gpu.GP0.* = gp0.fbOffset2(.{
-        .x = SCREEN_WIDTH - 1,
-        .y = SCREEN_HEIGHT - 1,
-    });
-    gpu.GP0.* = gp0.fbOrigin(.{
-        .x = 0,
-        .y = 0,
-    });
+    gpu.GP0.* = gp0.setPage(.{ .dither = true });
+    gpu.GP0.* = gp0.fbOffset1(0, 0);
+    gpu.GP0.* = gp0.fbOffset2(SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1);
+    gpu.GP0.* = gp0.fbOrigin(0, 0);
 
     // Send a 3 word VRAM fill command to quickly fill our drawing area with
     // solid gray. Note this is one of the few commands that bypass the origin
     // setting and always use absolute VRAM coordinates.
     waitForGp0Ready();
+    gpu.GP0.* = gp0.vramFill(.{
+        .r = 64,
+        .g = 64,
+        .b = 64,
+    });
+    gpu.GP0.* = gp0.xy(0, 0);
+    gpu.GP0.* = gp0.xy(SCREEN_WIDTH, SCREEN_HEIGHT);
+
+    // Draw a Gouraud shaded triangle whose vertices are red, green and blue
+    // respectively at the center of our area. The length of a triangle command
+    // varies depending on whether Gouraud shading and/or texturing are enabled;
+    // if we were to draw a flat shaded triangle instead, it would shorten to 4
+    // words as we wouldn't have to provide the second and third vertex colors.
+    waitForGp0Ready();
+    gpu.GP0.* = gp0.polygon(.{
+        .color = .{ .r = 255 },
+        .shape = .triangle,
+        .gourand = true,
+    });
+    gpu.GP0.* = gp0.xy(SCREEN_WIDTH / 2, 32);
+    gpu.GP0.* = gp0.rgb(.{ .g = 255 });
+    gpu.GP0.* = gp0.xy(32, SCREEN_HEIGHT - 32);
+    gpu.GP0.* = gp0.rgb(.{ .b = 255 });
+    gpu.GP0.* = gp0.xy(SCREEN_WIDTH - 32, SCREEN_HEIGHT - 32);
+
+    // Point the display side of the GPU at what we've just rendered.
+    gpu.GP1.* = gp1.fbOffset(0, 0);
 
     while (true) {}
 }

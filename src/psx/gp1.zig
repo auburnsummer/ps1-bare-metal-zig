@@ -108,3 +108,19 @@ pub fn displayBlank(blank: bool) u32 {
         .cmd = 0x03,
     });
 }
+
+const FbOffset = packed struct(u24) {
+    /// 0-9   X (0-1023)    (halfword address in VRAM)  (relative to begin of VRAM)
+    x: u10,
+    y: u9,
+    _: u5 = 0,
+};
+
+/// GP1(05h) - Start of Display area (in VRAM)
+/// REF: https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gp105h-start-of-display-area-in-vram
+pub fn fbOffset(x: u10, y: u9) u32 {
+    return @backingInt(Gp1Command{
+        .data = @backingInt(FbOffset{ .x = x, .y = y }),
+        .cmd = 0x05,
+    });
+}

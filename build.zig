@@ -12,6 +12,7 @@ fn addExample(
     modpsx: *Module,
     modcornet: *Module,
     modrt: *Module,
+    pcsx: bool,
 ) error{NoSpaceLeft}!void {
     const step = b.step(name, "");
 
@@ -61,15 +62,18 @@ fn addExample(
     step.dependOn(&tool_run.step);
     b.getInstallStep().dependOn(&tool_run.step);
 
-    // const pcsx_run = b.addSystemCommand(&.{"pcsx-redux"});
-    // pcsx_run.addFileArg2(b.path(out_path), .{
-    //     .prefix = "-exe=",
-    // });
-    // pcsx_run.step.dependOn(&tool_run.step);
-    // run_step.dependOn(&pcsx_run.step);
+    if (pcsx) {
+        const pcsx_run = b.addSystemCommand(&.{"pcsx-redux"});
+        pcsx_run.addFileArg2(b.path(out_path), .{
+            .prefix = "-exe=",
+        });
+        pcsx_run.step.dependOn(&tool_run.step);
+        step.dependOn(&pcsx_run.step);
+    }
 }
 
 pub fn build(b: *std.Build) void {
+    const pcsx = b.option(bool, "pcsx", "open file in pcsx-redux") orelse false;
     const target = b.resolveTargetQuery(.{
         .os_tag = .psx,
         .cpu_arch = .mipsel,
@@ -104,6 +108,7 @@ pub fn build(b: *std.Build) void {
         modpsx,
         modcornet,
         modrt,
+        pcsx,
     ) catch unreachable;
     addExample(
         b,
@@ -113,5 +118,6 @@ pub fn build(b: *std.Build) void {
         modpsx,
         modcornet,
         modrt,
+        pcsx,
     ) catch unreachable;
 }

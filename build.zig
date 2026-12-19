@@ -72,6 +72,11 @@ fn addExample(
     }
 }
 
+const Example = struct {
+    name: []const u8,
+    path: std.Build.LazyPath,
+};
+
 pub fn build(b: *std.Build) void {
     const pcsx = b.option(bool, "pcsx", "open file in pcsx-redux") orelse false;
     const target = b.resolveTargetQuery(.{
@@ -100,24 +105,23 @@ pub fn build(b: *std.Build) void {
     });
     modrt.addImport("psx", modrt);
 
-    addExample(
-        b,
-        target,
-        "00_helloWorld",
-        b.path("src/examples/00_helloWorld/main.zig"),
-        modpsx,
-        modcornet,
-        modrt,
-        pcsx,
-    ) catch unreachable;
-    addExample(
-        b,
-        target,
-        "01_basicGraphics",
-        b.path("src/examples/01_basicGraphics/main.zig"),
-        modpsx,
-        modcornet,
-        modrt,
-        pcsx,
-    ) catch unreachable;
+    const examples = [_]Example{ .{
+        .name = "00_helloWorld",
+        .path = b.path("src/examples/00_helloWorld/main.zig"),
+    }, .{
+        .name = "01_basicGraphics",
+        .path = b.path("src/examples/01_basicGraphics/main.zig"),
+    } };
+    for (examples) |example| {
+        addExample(
+            b,
+            target,
+            example.name,
+            example.path,
+            modpsx,
+            modcornet,
+            modrt,
+            pcsx,
+        ) catch unreachable;
+    }
 }

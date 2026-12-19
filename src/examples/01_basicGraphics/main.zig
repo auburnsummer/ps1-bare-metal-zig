@@ -1,11 +1,28 @@
-const cornet = @import("cornet");
-const psx = @import("psx");
-const gpu = psx.gpu;
-const gp1 = psx.gp1;
-const gp0 = psx.gp0;
-const std = @import("std");
+// ps1-bare-metal - Copyright (C) 2023-2026 spicyjpeg
+// ps1-bare-metal-zig - Copyright (c) 2026 auburnsummer
+// SPDX-License-Identifier: MIT
 
-const stdio = cornet.stdio;
+// In this tutorial we will initialize the GPU and display some simple
+// hardware-rendered graphics (namely, a shaded triangle).
+//
+// While the PS1's may appear daunting, its principle of operation is in
+// fact very simple. At a high level it is a "rasterization machine" that
+// draws triangles, quads, rectangles, and lines in 2D screen space, and displays a
+// rectangular cutout of its 1024x512x16bpp (bits per pixel) framebuffer.
+// The framebuffer resides in dedicated VRAM (not directly accessible from the CPU).
+//
+// It is controlled using two I/O registers:
+//  - GP0: For "slow" drawing commands, backed by a 16-word queue
+//  - GP1: For control commands that take effect immediately
+//
+// We're going to see how to configure the video output and draw our triangle by
+// writing appropriate commands to these registers.
+
+const std = @import("std");
+const stdio = @import("cornet").stdio;
+const gpu = @import("psx").gpu;
+const gp1 = @import("psx").gp1;
+const gp0 = @import("psx").gp0;
 
 const SCREEN_HRES: gpu.HorizontalResolution = .res_320;
 const SCREEN_VRES: gpu.VerticalResolution = .res_240;
@@ -96,7 +113,6 @@ pub fn main() noreturn {
     // Send a 3 word VRAM fill command to quickly fill our drawing area with
     // solid gray. Note this is one of the few commands that bypass the origin
     // setting and always use absolute VRAM coordinates.
-    waitForGp0Ready();
     gpu.GP0.* = gp0.vramFill(.{
         .r = 64,
         .g = 64,
@@ -110,7 +126,6 @@ pub fn main() noreturn {
     // varies depending on whether Gouraud shading and/or texturing are enabled;
     // if we were to draw a flat shaded triangle instead, it would shorten to 4
     // words as we wouldn't have to provide the second and third vertex colors.
-    waitForGp0Ready();
     gpu.GP0.* = gp0.polygon(.{
         .color = .{ .r = 255 },
         .shape = .triangle,
@@ -121,6 +136,11 @@ pub fn main() noreturn {
     gpu.GP0.* = gp0.xy(32, SCREEN_HEIGHT - 32);
     gpu.GP0.* = gp0.rgb(.{ .b = 255 });
     gpu.GP0.* = gp0.xy(SCREEN_WIDTH - 32, SCREEN_HEIGHT - 32);
+
+    // We sent 13 words to GP0 in total here, so they'll all fit in the
+    // 16-word queue. However, if we were to send more than 16, we'd need
+    // to wait for GP0 to be ready between batches. Later, we'll learn about a
+    // PS1 component, the DMA controller, which can manage this automatically.
 
     // Point the display side of the GPU at what we've just rendered.
     gpu.GP1.* = gp1.fbOffset(0, 0);

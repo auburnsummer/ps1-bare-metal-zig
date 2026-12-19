@@ -111,6 +111,9 @@ pub fn build(b: *std.Build) void {
     }, .{
         .name = "01_basicGraphics",
         .path = b.path("src/examples/01_basicGraphics/main.zig"),
+    }, .{
+        .name = "02_doubleBuffer",
+        .path = b.path("src/examples/02_doubleBuffer/main.zig"),
     } };
     for (examples) |example| {
         addExample(

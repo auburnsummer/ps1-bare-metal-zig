@@ -5,7 +5,7 @@ This is not intended to be a primary resource for PlayStation 1 development in g
 
 # Running
 
-`zig build all`
+`zig build`
 
 You can build individual examples:
 

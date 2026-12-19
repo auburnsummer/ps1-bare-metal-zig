@@ -13,6 +13,8 @@ fn addExample(
     modcornet: *Module,
     modrt: *Module,
 ) error{NoSpaceLeft}!void {
+    const step = b.step(name, "");
+
     var buffer: [64]u8 = @splat(0);
 
     const name_elf = try std.mem.print(&buffer, "{s}.elf", .{name});
@@ -27,7 +29,7 @@ fn addExample(
     modexample.addImport("cornet", modcornet);
     modexample.addImport("rt", modrt);
 
-    const entry = b.addExecutable(.{
+    var entry = b.addExecutable(.{
         .name = name_elf,
         .use_lld = true,
         .use_llvm = true,
@@ -46,7 +48,7 @@ fn addExample(
     entry.bundle_compiler_rt = false;
     entry.bundle_ubsan_rt = false;
 
-    b.installArtifact(entry);
+    const install_entry = b.addInstallArtifact(entry, .{});
 
     const out_path = try std.mem.print(&buffer, "zig-out/bin/{s}.psexe", .{name});
 
@@ -55,7 +57,16 @@ fn addExample(
     tool_run.addFileArg2(entry.getEmittedBin(), .{});
     tool_run.addFileArg2(b.path(out_path), .{});
 
+    tool_run.step.dependOn(&install_entry.step);
+    step.dependOn(&tool_run.step);
     b.getInstallStep().dependOn(&tool_run.step);
+
+    // const pcsx_run = b.addSystemCommand(&.{"pcsx-redux"});
+    // pcsx_run.addFileArg2(b.path(out_path), .{
+    //     .prefix = "-exe=",
+    // });
+    // pcsx_run.step.dependOn(&tool_run.step);
+    // run_step.dependOn(&pcsx_run.step);
 }
 
 pub fn build(b: *std.Build) void {

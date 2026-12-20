@@ -118,9 +118,12 @@ const FbOffset = packed struct(u24) {
 
 /// GP1(05h) - Start of Display area (in VRAM)
 /// REF: https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gp105h-start-of-display-area-in-vram
-pub fn fbOffset(x: u10, y: u9) u32 {
+pub fn fbOffset(x: u32, y: u32) u32 {
     return @backingInt(Gp1Command{
-        .data = @backingInt(FbOffset{ .x = x, .y = y }),
+        .data = @backingInt(FbOffset{
+            .x = @truncate(x),
+            .y = @truncate(y),
+        }),
         .cmd = 0x05,
     });
 }

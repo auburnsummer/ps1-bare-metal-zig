@@ -48,41 +48,50 @@ const SetDrawingArea = packed struct(u24) {
     x: u10 = 0,
     /// 10-18  Y-coordinate (0..511)   ;\on v0 GPU (max 1 MB VRAM)
     /// 10-19  Y-coordinate (0..1023)  ;\on v2 GPU (max 2 MB VRAM)
-    y: u10 = 0,
-    _: u4 = 0,
+    y: u9 = 0,
+    _: u5 = 0,
 };
 
 /// GP0(E3h) - Set Drawing Area top left (X1,Y1)
 /// REF: https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gp0e3h-set-drawing-area-top-left-x1y1
-pub fn fbOffset1(x: u10, y: u10) u32 {
+pub fn fbOffset1(x: u32, y: u32) u32 {
     return @backingInt(Gp0Command{
-        .data = @backingInt(SetDrawingArea{ .x = x, .y = y }),
+        .data = @backingInt(SetDrawingArea{
+            .x = @truncate(x),
+            .y = @truncate(y),
+        }),
         .cmd = 0xe3,
     });
 }
 
 /// GP0(E4h) - Set Drawing Area bottom right (X2,Y2)
 /// REF: https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gp0e4h-set-drawing-area-bottom-right-x2y2
-pub fn fbOffset2(x: u10, y: u10) u32 {
+pub fn fbOffset2(x: u32, y: u32) u32 {
     return @backingInt(Gp0Command{
-        .data = @backingInt(SetDrawingArea{ .x = x, .y = y }),
+        .data = @backingInt(SetDrawingArea{
+            .x = @truncate(x),
+            .y = @truncate(y),
+        }),
         .cmd = 0xe4,
     });
 }
 
 const SetOrigin = packed struct(u24) {
     /// 0-10   X-offset (-1024..+1023) (usually within X1,X2 of Drawing Area)
-    x: u11 = 0,
+    x: i11 = 0,
     /// 11-21  Y-offset (-1024..+1023) (usually within Y1,Y2 of Drawing Area)
-    y: u11 = 0,
+    y: i11 = 0,
     _: u2 = 0,
 };
 
 /// GP0(E5h) - Set Drawing Offset (X,Y)
 /// https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gp0e5h-set-drawing-offset-xy
-pub fn fbOrigin(x: u11, y: u11) u32 {
+pub fn fbOrigin(x: i32, y: i32) u32 {
     return @backingInt(Gp0Command{
-        .data = @backingInt(SetOrigin{ .x = x, .y = y }),
+        .data = @backingInt(SetOrigin{
+            .x = @truncate(x),
+            .y = @truncate(y),
+        }),
         .cmd = 0xe5,
     });
 }
@@ -97,10 +106,16 @@ pub fn vramFill(color: Rgb) u32 {
 }
 
 /// Common argument for things that take X/Y or width/height pairs.
-pub const XY = packed struct(u32) { x: u16 = 0, y: u16 = 0 };
+pub const XY = packed struct(u32) {
+    x: i16 = 0,
+    y: i16 = 0,
+};
 
-pub fn xy(x: u16, y: u16) u32 {
-    return @backingInt(XY{ .x = x, .y = y });
+pub fn xy(x: i32, y: i32) u32 {
+    return @backingInt(XY{
+        .x = @truncate(x),
+        .y = @truncate(y),
+    });
 }
 
 const VertexCount = enum(u1) { triangle, quad };
@@ -121,7 +136,7 @@ const Polygon = packed struct(u32) {
     // 28    IIP    Shading             (0=Flat, 1=Gouraud)
     gourand: bool = false,
     // 29-31 CODE   Command             (always 1 for polygons)
-    _cmd: u3 = 0b001,
+    _cmd: u3 = 1,
 };
 
 pub fn polygon(args: Polygon) u32 {
@@ -130,4 +145,32 @@ pub fn polygon(args: Polygon) u32 {
 
 pub fn rgb(args: Rgb) u32 {
     return @intCast(@backingInt(args));
+}
+
+const RectangleSize = enum(u2) {
+    variable,
+    px_1,
+    px_8,
+    px_16,
+};
+
+const Rectangle = packed struct(u32) {
+    ///   0-7   R0    Rectangle color     (ignored if TGE=1)
+    ///   8-15  G0    Rectangle color     (ignored if TGE=1)
+    ///   16-23 B0    Rectangle color     (ignored if TGE=1)
+    color: Rgb = .{},
+    ///   24    TGE   Texture Color Mode  (0=Shaded/Modulated, 1=Raw)
+    unshaded: bool = false,
+    /// 25    ABE   Semi-transparency   (0=Off, 1=On) (if textured: texture bit15 must also be set)
+    transparent: bool = false,
+    /// 26    TME   Texture Mapping     (0=Off, 1=On)
+    mapped: bool = false,
+    /// 27-28 SIZ   Rectangle Size      (0=Variable, 1=1x1, 2=8x8, 3=16x16)
+    size: RectangleSize = .variable,
+    /// 29-31 CODE  Command             (always 3 for rectangles)
+    _cmd: u3 = 3,
+};
+
+pub fn rectangle(args: Rectangle) u32 {
+    return @backingInt(args);
 }

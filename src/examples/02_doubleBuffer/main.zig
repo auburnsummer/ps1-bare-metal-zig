@@ -11,6 +11,7 @@ const gpu = @import("psx").gpu;
 const gp0 = @import("psx").gp0;
 const gp1 = @import("psx").gp1;
 const irq = @import("psx").irq;
+const std = @import("std");
 
 const SCREEN_HRES: gpu.HorizontalResolution = .res_320;
 const SCREEN_VRES: gpu.VerticalResolution = .res_240;
@@ -48,6 +49,8 @@ pub fn main() noreturn {
         const buffer_x: i32 = if (second_buffer) SCREEN_WIDTH else 0;
         const buffer_y: i32 = 0;
 
+        std.log.info("{d}", .{buffer_x});
+
         // Set the scissoring region to match the current buffer and enable
         // dithering.
         graphics.waitForGp0Ready();
@@ -60,11 +63,13 @@ pub fn main() noreturn {
             @abs(buffer_x + SCREEN_WIDTH - 1),
             @abs(buffer_y + SCREEN_HEIGHT - 1),
         );
+
         gpu.GP0.* = gp0.fbOrigin(
-            @truncate(buffer_y),
-            @truncate(buffer_y),
+            buffer_x,
+            buffer_y,
         );
 
+        graphics.waitForGp0Ready();
         // Clear the buffer by filling it with solid gray, then draw a yellow
         // bouncing square using a rectangle command.
         gpu.GP0.* = gp0.vramFill(.{ .r = 64, .g = 64, .b = 64 });
@@ -72,6 +77,7 @@ pub fn main() noreturn {
         gpu.GP0.* = gp0.xy(buffer_x, buffer_y);
         gpu.GP0.* = gp0.xy(SCREEN_WIDTH, SCREEN_HEIGHT);
 
+        graphics.waitForGp0Ready();
         // Bouncing square
         gpu.GP0.* = gp0.rectangle(.{
             .color = .{ .r = 255, .g = 255 },

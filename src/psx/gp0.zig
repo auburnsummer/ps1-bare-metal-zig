@@ -23,6 +23,16 @@ pub const Rgb = packed struct(u24) {
     r: u8 = 0,
     g: u8 = 0,
     b: u8 = 0,
+
+    pub const yellow: Rgb = .{ .r = 255, .g = 255 };
+
+    pub fn gray(lightness: u8) Rgb {
+        return .{
+            .r = lightness,
+            .g = lightness,
+            .b = lightness,
+        };
+    }
 };
 
 const SetPage = packed struct(u24) {

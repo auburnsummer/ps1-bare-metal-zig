@@ -1,5 +1,6 @@
 const gpu = @import("psx").gpu;
 const gp1 = @import("psx").gp1;
+const irq = @import("psx").irq;
 
 pub fn waitForGp0Ready() void {
     while (!gpu.STAT.idle) {}
@@ -53,4 +54,11 @@ pub fn setupGpu(
 
     // Turn on the video output
     gpu.GP1.* = gp1.displayBlank(false);
+}
+
+pub fn waitForVsync() void {
+    // Acknowledge the vertical blanking signal...
+    irq.STAT.vblank = false;
+    // ...then wait for the GPU to set it again.
+    while (!irq.STAT.vblank) {}
 }

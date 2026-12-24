@@ -2,6 +2,25 @@
 // ps1-bare-metal-zig - Copyright (c) 2026 auburnsummer
 // SPDX-License-Identifier: MIT
 
+// We saw how to initialize the GPU and get basic graphics on screen in the last
+// tutorial. It's now time to add motion to the mix: we're going to draw a
+// square bouncing around the screen, DVD player screensaver style. This may
+// sound simple, but there are a few caveats we'll have to look out for.
+//
+// We need some sort of timer for our animation, synchronized to the display
+// output so that the position of our square is only updated once per frame;
+// moreover, we shouldn't draw to the area of VRAM that is currently being sent
+// to the display (doing so would introduce screen tearing and flicker). We are
+// thus going to keep *two* frames in VRAM, drawing one while the other is being
+// displayed, then swap them and run our update logic each time the GPU is done
+// sending the previous frame (i.e. during the vertical sync/blanking interval).
+// This will also cap our frame rate to the display's refresh rate (50 or 60Hz
+// depending on video mode).
+//
+// This is a common practice known as page flipping or double buffering. You can
+// read more about it here if you are not familiar with it:
+//  https://gameprogrammingpatterns.com/double-buffer.html
+
 // NOTE: many shared functions introduced in previous examples will be
 // omitted and copies from the `cornet` library will be used instead.
 

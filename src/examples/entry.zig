@@ -28,5 +28,7 @@ export fn __start() noreturn {
 
     cornet.interrupts.disableInterruptHandlers();
 
+    // Global constructors would go here. I don't believe I use anything in that atm
+
     main_module.main();
 }

@@ -12,7 +12,6 @@ const EnabledLoggers = struct {
 var enabled_loggers: EnabledLoggers = .{};
 
 /// Enable logging to the PS1's SIO1 interface.
-/// Make sure you set std_options to the one defined in here!
 pub fn enableSio1Logging() void {
     // Reset the serial interface...
     sio.CTRL(1).reset = true;

@@ -127,3 +127,27 @@ pub fn fbOffset(x: u32, y: u32) u32 {
         .cmd = 0x05,
     });
 }
+
+pub const DataDirection = enum(u2) {
+    /// 0 ---> DMA requests off
+    off,
+    ///     1 ---> DMA request on GP0 write FIFO not full? don't understand what that means
+    fifo,
+    ///     2 ---> DMA request on GP0 write FIFO empty
+    write,
+    ///     3 ---> DMA request on GP0 read FIFO full
+    read,
+};
+
+/// GP1(04h) - GP1(04h) - DMA Direction / Data Request
+/// REF: https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gp104h-dma-direction-data-request
+pub fn dmaDirection(dir: DataDirection) u32 {
+    const Layout = packed struct(u24) {
+        dir: DataDirection,
+        _: u22 = 0,
+    };
+    return @backingInt(Gp1Command{
+        .data = @backingInt(Layout{ .dir = dir }),
+        .cmd = 0x04,
+    });
+}

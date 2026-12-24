@@ -86,6 +86,7 @@ fn waitForGp0Ready() void {
 pub fn main() noreturn {
     // This sets up SIO1 in the same way as 00_helloWorld does.
     // After this is called, we may use `std.log.info` etc to print to SIO1.
+    // If you're wondering how hooking up `std.log.info` to SIO1 works, see `entry.zig`.
     stdio.enableSio1Logging();
 
     // Read the GPU's status register to check if it was left
@@ -101,9 +102,9 @@ pub fn main() noreturn {
     setupGpu(mode, SCREEN_HRES, SCREEN_VRES, SCREEN_WIDTH, SCREEN_HEIGHT);
 
     // Wait for the GPU to become ready for command words, then send some basic
-    // GP0 commands to enable dithering and set up the scissoring region (where
-    // in VRAM we are allowed to draw). All X/Y coordinates will be relative to
-    // the origin point we set here.
+    // GP0 commands to enable dithering and set up the scissoring region. All X/Y
+    // coordinates will be relative to the origin point we set here.
+    // Pixels drawn outside the scissoring region will be automatically clipped.
     waitForGp0Ready();
     gpu.GP0.* = gp0.setPage(.{ .dither = true });
     gpu.GP0.* = gp0.fbOffset1(0, 0);
@@ -140,7 +141,7 @@ pub fn main() noreturn {
     // We sent 13 words to GP0 in total here, so they'll all fit in the
     // 16-word queue. However, if we were to send more than 16, we'd need
     // to wait for GP0 to be ready between batches. Later, we'll learn about a
-    // PS1 component, the DMA controller, which can manage this automatically.
+    // PS1 peripheral, the DMA controller, which can manage this automatically.
 
     // Point the display side of the GPU at what we've just rendered.
     gpu.GP1.* = gp1.fbOffset(0, 0);

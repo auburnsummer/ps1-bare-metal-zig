@@ -19,9 +19,8 @@
 // terminal window run:
 //  `nc localhost 6699` (or whatever port you configured it to) to see the output.
 
-const psx = @import("psx");
-const sio = psx.sio;
-const common = psx.common;
+const sio = @import("psx").sio;
+const common = @import("psx").common;
 
 const F_CPU = common.F_CPU;
 
@@ -70,8 +69,4 @@ pub fn main() noreturn {
             printCharacter(char);
         }
     }
-
-    // We're not actually going to return. Unless a loader was used to launch
-    // the program, returning from __start() would crash the console as there would
-    // be nothing to return to.
 }

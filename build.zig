@@ -114,6 +114,9 @@ pub fn build(b: *std.Build) void {
     }, .{
         .name = "02_doubleBuffer",
         .path = b.path("src/examples/02_doubleBuffer/main.zig"),
+    }, .{
+        .name = "03_dmaChain",
+        .path = b.path("src/examples/03_dmaChain/main.zig"),
     } };
     for (examples) |example| {
         addExample(

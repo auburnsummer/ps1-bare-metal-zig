@@ -98,7 +98,7 @@ pub fn main() noreturn {
     // Wait for the GPU to become ready for command words, then send some basic
     // GP0 commands to enable dithering and set up the scissoring region. All X/Y
     // coordinates will be relative to the origin point we set here.
-    // Pixels drawn outside the scissoring region will be automatically clipped.
+    // Draws outside the scissoring region will be automatically clipped.
     waitForGp0Ready();
     gpu.GP0.* = gp0.setPage(.{ .dither = true });
     gpu.GP0.* = gp0.fbOffset1(0, 0);

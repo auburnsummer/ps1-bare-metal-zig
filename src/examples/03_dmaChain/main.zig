@@ -105,7 +105,7 @@ const DmaChain = struct {
     arena: std.mem.Allocator,
     // The first DMA tag. We need to keep a pointer to this so DMA knows where to start sending from.
     start: *dma.DmaTag,
-    // The last DMA tag we allocated. When we make a new one, we point to this one to the newly created one.
+    // The last DMA tag we allocated. When we make a new one, we point this one to the newly created one.
     curr: *dma.DmaTag,
 
     const DmaPacket = struct {

@@ -46,14 +46,9 @@ pub fn setupGpu(
     const offset_y = (height / gp1.clockDividerV(vert_res)) / 2;
 
     gpu.GP1.* = gp1.reset();
-    gpu.GP1.* = gp1.fbRangeH(.{
-        .x1 = @truncate(x - offset_x),
-        .x2 = @truncate(x + offset_x),
-    });
-    gpu.GP1.* = gp1.fbRangeV(.{
-        .y1 = @truncate(y - offset_y),
-        .y2 = @truncate(y + offset_y),
-    });
+    gpu.GP1.* = gp1.fbRangeH(x - offset_x, x + offset_x);
+    gpu.GP1.* = gp1.fbRangeV(y - offset_y, y + offset_y);
+
     gpu.GP1.* = gp1.fbMode(.{
         .horiz_res1 = @truncate(@backingInt(horiz_res) >> 1),
         .horiz_res2 = @truncate(@backingInt(horiz_res) & 1),

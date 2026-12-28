@@ -45,9 +45,12 @@ const FbRangeH = packed struct(u24) {
 
 /// GP1(06h) - Horizontal Display range (on Screen)
 /// https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gp106h-horizontal-display-range-on-screen
-pub fn fbRangeH(args: FbRangeH) u32 {
+pub fn fbRangeH(x1: u32, x2: u32) u32 {
     return @backingInt(Gp1Command{
-        .data = @backingInt(args),
+        .data = @backingInt(FbRangeH{
+            .x1 = @truncate(x1),
+            .x2 = @truncate(x2),
+        }),
         .cmd = 0x06,
     });
 }
@@ -62,9 +65,12 @@ const FbRangeV = packed struct(u24) {
 
 /// GP1(07h) - Vertical Display range (on Screen)
 /// https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gp107h-vertical-display-range-on-screen
-pub fn fbRangeV(args: FbRangeV) u32 {
+pub fn fbRangeV(y1: u32, y2: u32) u32 {
     return @backingInt(Gp1Command{
-        .data = @backingInt(args),
+        .data = @backingInt(FbRangeV{
+            .y1 = @truncate(y1),
+            .y2 = @truncate(y2),
+        }),
         .cmd = 0x07,
     });
 }

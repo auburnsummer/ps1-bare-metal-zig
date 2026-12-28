@@ -68,19 +68,17 @@ pub fn main() noreturn {
         const buffer_x: i32 = if (second_buffer) SCREEN_WIDTH else 0;
         const buffer_y: i32 = 0;
 
-        std.log.info("{d}", .{buffer_x});
-
         // Set the scissoring region to match the current buffer and enable
         // dithering.
         graphics.waitForGp0Ready();
         gpu.GP0.* = gp0.setPage(.{ .dither = true });
         gpu.GP0.* = gp0.fbOffset1(
-            @abs(buffer_x),
-            @abs(buffer_y),
+            @bitCast(buffer_x),
+            @bitCast(buffer_y),
         );
         gpu.GP0.* = gp0.fbOffset2(
-            @abs(buffer_x + SCREEN_WIDTH - 1),
-            @abs(buffer_y + SCREEN_HEIGHT - 1),
+            @bitCast(buffer_x + SCREEN_WIDTH - 1),
+            @bitCast(buffer_y + SCREEN_HEIGHT - 1),
         );
 
         gpu.GP0.* = gp0.fbOrigin(

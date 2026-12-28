@@ -1,6 +1,7 @@
 const gpu = @import("psx").gpu;
 const gp1 = @import("psx").gp1;
 const irq = @import("psx").irq;
+const dma = @import("psx").dma;
 
 pub fn waitForGp0Ready() void {
     while (!gpu.STAT.idle) {}
@@ -28,14 +29,8 @@ pub fn setupGpu(
 
     // Reset the GPU and apply the calculated display range using GP1 commands.
     gpu.GP1.* = gp1.reset();
-    gpu.GP1.* = gp1.fbRangeH(.{
-        .x1 = @truncate(x - offset_x),
-        .x2 = @truncate(x + offset_x),
-    });
-    gpu.GP1.* = gp1.fbRangeV(.{
-        .y1 = @truncate(y - offset_y),
-        .y2 = @truncate(y + offset_y),
-    });
+    gpu.GP1.* = gp1.fbRangeH(x - offset_x, x + offset_x);
+    gpu.GP1.* = gp1.fbRangeV(y - offset_y, y + offset_y);
 
     // Set the video mode and resolution. This setting is separate from the
     // display range and controls how fast pixels are output (thus affecting
@@ -54,6 +49,13 @@ pub fn setupGpu(
 
     // Turn on the video output
     gpu.GP1.* = gp1.displayBlank(false);
+
+    dma.CTRL.* = dma.DmaControl{
+        .gpu = .{ .enabled = true },
+        .otc = .{ .enabled = true },
+    };
+    dma.CHAN(.gpu).* = @fromBackingInt(0);
+    dma.CHAN(.otc).* = @fromBackingInt(0);
 }
 
 pub fn waitForVsync() void {

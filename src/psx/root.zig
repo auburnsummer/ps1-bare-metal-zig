@@ -1,3 +1,6 @@
+//! Definitions for hardware registers on the PSX.
+//! REF: https://psx-spx.consoledev.net/
+
 pub const common = @import("./common.zig");
 pub const sio = @import("./sio.zig");
 pub const gpu = @import("./gpu.zig");

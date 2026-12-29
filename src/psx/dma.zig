@@ -24,7 +24,7 @@ pub fn BASE(comptime n: DmaChannel) *volatile u32 {
     return @ptrFromInt((KSEG1 + 0x1f80_1080) + (0x10 * @backingInt(n)));
 }
 
-const DmaBlockControl = packed struct(u32) {
+pub const DmaBlockControl = packed struct(u32) {
     /// For SyncMode=0 (ie. for OTC and CDROM):
     ///  0-15  BC    Number of words (0001h..FFFFh) (or 0=10000h words)
     /// For SyncMode=1 (ie. for MDEC, SPU, and GPU-vram-data):

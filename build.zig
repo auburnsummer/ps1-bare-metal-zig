@@ -12,13 +12,14 @@ fn addExample(
     modpsx: *Module,
     modcornet: *Module,
     modrt: *Module,
+    asset16: LazyPath,
     pcsx: bool,
-) error{NoSpaceLeft}!void {
+) void {
     const step = b.step(name, "");
 
     var buffer: [64]u8 = @splat(0);
 
-    const name_elf = try std.mem.print(&buffer, "{s}.elf", .{name});
+    const name_elf = std.mem.print(&buffer, "{s}.elf", .{name}) catch unreachable;
 
     const modexample = b.createModule(.{
         .root_source_file = path,
@@ -29,6 +30,10 @@ fn addExample(
     modexample.addImport("psx", modpsx);
     modexample.addImport("cornet", modcornet);
     modexample.addImport("rt", modrt);
+
+    modexample.addAnonymousImport("test16bpp.dat", .{
+        .root_source_file = asset16,
+    });
 
     var entry = b.addExecutable(.{
         .name = name_elf,
@@ -51,7 +56,7 @@ fn addExample(
 
     const install_entry = b.addInstallArtifact(entry, .{});
 
-    const out_path = try std.mem.print(&buffer, "zig-out/bin/{s}.psexe", .{name});
+    const out_path = std.mem.print(&buffer, "zig-out/bin/{s}.psexe", .{name}) catch unreachable;
 
     const tool_run = b.addSystemCommand(&.{"python"});
     tool_run.addArg("./tools/convertExecutable.py");
@@ -105,6 +110,11 @@ pub fn build(b: *std.Build) void {
     });
     modrt.addImport("psx", modrt);
 
+    const asset16 = b.addSystemCommand(&.{"python"});
+    asset16.addArg("./tools/convertImage.py");
+    asset16.addFileArg2(b.path("./assets/test16bpp.png"), .{});
+    const asset16_path = asset16.addOutputFileArg2("test16bpp.dat", .{});
+
     const examples = [_]Example{ .{
         .name = "00_helloWorld",
         .path = b.path("src/examples/00_helloWorld/main.zig"),
@@ -117,6 +127,9 @@ pub fn build(b: *std.Build) void {
     }, .{
         .name = "03_dmaChain",
         .path = b.path("src/examples/03_dmaChain/main.zig"),
+    }, .{
+        .name = "04_textures",
+        .path = b.path("src/examples/04_textures//main.zig"),
     } };
     for (examples) |example| {
         addExample(
@@ -127,7 +140,8 @@ pub fn build(b: *std.Build) void {
             modpsx,
             modcornet,
             modrt,
+            asset16_path,
             pcsx,
-        ) catch unreachable;
+        );
     }
 }

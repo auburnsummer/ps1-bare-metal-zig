@@ -83,6 +83,7 @@ fn waitForGpuDmaDone() void {
 const DMA_CHUNK_SIZE = 16;
 const GPU_CHAIN_BUFFER_SIZE = 4096;
 
+// The DMA controller needs to start from four-byte boundaries.
 var alloc_buffer_1: [GPU_CHAIN_BUFFER_SIZE]u8 align(4) = @splat(0);
 var alloc_buffer_2: [GPU_CHAIN_BUFFER_SIZE]u8 align(4) = @splat(0);
 

@@ -3,6 +3,8 @@ const gp1 = @import("psx").gp1;
 const irq = @import("psx").irq;
 const dma = @import("psx").dma;
 
+const std = @import("std");
+
 pub fn waitForGp0Ready() void {
     while (!gpu.STAT.idle) {}
 }
@@ -27,7 +29,6 @@ pub fn setupGpu(
     const offset_x = (width * gp1.clockMultiplierH(horiz_res)) / 2;
     const offset_y = (height / gp1.clockDividerV(vert_res)) / 2;
 
-    // Reset the GPU and apply the calculated display range using GP1 commands.
     gpu.GP1.* = gp1.reset();
     gpu.GP1.* = gp1.fbRangeH(x - offset_x, x + offset_x);
     gpu.GP1.* = gp1.fbRangeV(y - offset_y, y + offset_y);
@@ -47,7 +48,6 @@ pub fn setupGpu(
         .flip_horiz = false,
     });
 
-    // Turn on the video output
     gpu.GP1.* = gp1.displayBlank(false);
 
     dma.CTRL.* = dma.DmaControl{
@@ -64,3 +64,66 @@ pub fn waitForVsync() void {
     // ...then wait for the GPU to set it again.
     while (!irq.STAT.vblank) {}
 }
+
+pub fn waitForGpuDmaDone() void {
+    // Wait for the GPU's DMA channel to finish any pending transfers
+    while (dma.CHAN(.gpu).start) {}
+    // Wait for the GPU itself to flush the last chunk
+    while (!gpu.STAT.idle) {}
+}
+
+/// A helper class for managing a chain of DMA packets.
+pub const DmaChain = struct {
+    arena: std.mem.Allocator,
+    start: *dma.DmaTag,
+    curr: *dma.DmaTag,
+
+    const DmaPacket = struct {
+        tag: *dma.DmaTag,
+        data: [*]u32,
+    };
+
+    pub fn init(arena: std.mem.Allocator) DmaChain {
+        // Create an empty tag with 0 length to start us off.
+        const tag = arena.alignedCreate(dma.DmaTag, .@"4") catch unreachable;
+        tag.len = 0;
+        return .{
+            .arena = arena,
+            .start = tag,
+            .curr = tag,
+        };
+    }
+
+    fn setNext(self: *DmaChain, next: *dma.DmaTag) void {
+        self.curr.setNext(next);
+        self.curr = next;
+    }
+
+    pub fn allocateGp0Packet(self: *DmaChain, length: u8) DmaPacket {
+        // We need to allocate one more word to store the tag as well.
+        const buf = self.arena.alignedAlloc(u32, .@"4", length + 1) catch unreachable;
+        const tag: *dma.DmaTag = @ptrCast(&buf[0]);
+        tag.len = length;
+        self.setNext(tag);
+        return .{
+            .tag = tag,
+            .data = buf[1..].ptr,
+        };
+    }
+
+    pub fn terminate(self: *DmaChain) void {
+        self.curr.addr = 0xffffff;
+    }
+
+    pub fn send(self: *DmaChain) void {
+        waitForGpuDmaDone();
+        gpu.GP1.* = gp1.dmaDirection(.write);
+
+        dma.BASE(.gpu).* = @intFromPtr(self.start);
+        dma.CHAN(.gpu).* = dma.DmaChannelControl{
+            .transfer_dir = .ram_to_device,
+            .mode = .linked_list,
+            .start = true,
+        };
+    }
+};

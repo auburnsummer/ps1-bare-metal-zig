@@ -184,3 +184,32 @@ const Rectangle = packed struct(u32) {
 pub fn rectangle(args: Rectangle) u32 {
     return @backingInt(args);
 }
+
+/// The next three commands being described are when the high 3 bits are set to the values 4 (100), 5 (101), and 6 (110). For them, the remaining 29 bits are ignored, and can be set to any arbitrary value.
+const BlitCommand = packed struct(u32) {
+    _padding: u29 = 0,
+    cmd: u3,
+};
+/// VRAM to VRAM blitting - command 4 (100)
+/// https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#vram-to-vram-blitting-command-4-100
+pub fn vramBlit() u32 {
+    return @backingInt(BlitCommand{
+        .cmd = 4,
+    });
+}
+
+/// CPU to VRAM blitting - command 5 (101)
+/// https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#cpu-to-vram-blitting-command-5-101
+pub fn vramWrite() u32 {
+    return @backingInt(BlitCommand{
+        .cmd = 5,
+    });
+}
+
+/// VRAM to CPU blitting - command 6 (110)
+/// https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#vram-to-cpu-blitting-command-6-110
+pub fn vramRead() u32 {
+    return @backingInt((BlitCommand{
+        .cmd = 6,
+    }));
+}

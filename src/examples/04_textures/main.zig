@@ -242,7 +242,7 @@ pub fn main() noreturn {
         graphics.waitForVsync();
 
         gpu.GP1.* = gp1.fbOffset(@abs(mid_buffer.x), @abs(mid_buffer.y));
-        chain.terminate();
+        // The `DmaChain` provided by cornet also terminates on `send`.
         chain.send();
 
         second_buffer = !second_buffer;

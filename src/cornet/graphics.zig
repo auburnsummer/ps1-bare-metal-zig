@@ -118,6 +118,7 @@ pub const DmaChain = struct {
     }
 
     pub fn send(self: *DmaChain) void {
+        self.terminate();
         waitForGpuDmaDone();
         gpu.GP1.* = gp1.dmaDirection(.write);
 

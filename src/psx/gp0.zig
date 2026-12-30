@@ -174,7 +174,7 @@ const Rectangle = packed struct(u32) {
     /// 25    ABE   Semi-transparency   (0=Off, 1=On) (if textured: texture bit15 must also be set)
     transparent: bool = false,
     /// 26    TME   Texture Mapping     (0=Off, 1=On)
-    mapped: bool = false,
+    textured: bool = false,
     /// 27-28 SIZ   Rectangle Size      (0=Variable, 1=1x1, 2=8x8, 3=16x16)
     size: RectangleSize = .variable,
     /// 29-31 CODE  Command             (always 3 for rectangles)
@@ -212,4 +212,19 @@ pub fn vramRead() u32 {
     return @backingInt((BlitCommand{
         .cmd = 6,
     }));
+}
+
+/// https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#clear-cache
+pub fn clearCache() u32 {
+    return 0x01000000;
+}
+
+pub const UV = packed struct(u32) {
+    u: u8 = 0,
+    v: u8 = 0,
+    clut: u16 = 0,
+};
+
+pub fn uv(args: UV) u32 {
+    return @backingInt(args);
 }

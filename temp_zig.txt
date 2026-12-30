@@ -1,0 +1,1101 @@
+
+./zig-out/bin/04_textures.elf:     file format elf32-littlemips
+
+
+Disassembly of section .text:
+
+80010000 <memset>:
+
+// compiler_rt.zig
+export fn memset(dest: ?[*]u8, c: u8, len: usize) callconv(.c) ?[*]u8 {
+    @setRuntimeSafety(false);
+
+    if (len != 0) {
+80010000:	10c0000f 	beqz	a2,80010040 <memset+0x40>
+80010004:	00000000 	nop
+80010008:	27bdfff8 	addiu	sp,sp,-8
+8001000c:	afbf0004 	sw	ra,4(sp)
+80010010:	afbe0000 	sw	s8,0(sp)
+80010014:	03a0f025 	move	s8,sp
+        var d = dest.?;
+        var n = len;
+        while (true) {
+            d[0] = c;
+            n -= 1;
+            if (n == 0) break;
+80010018:	00861021 	addu	v0,a0,a2
+8001001c:	00801825 	move	v1,a0
+            d[0] = c;
+80010020:	a0650000 	sb	a1,0(v1)
+            d += 1;
+80010024:	24630001 	addiu	v1,v1,1
+            if (n == 0) break;
+80010028:	1462fffd 	bne	v1,v0,80010020 <memset+0x20>
+8001002c:	00000000 	nop
+80010030:	03c0e825 	move	sp,s8
+80010034:	8fbf0004 	lw	ra,4(sp)
+80010038:	8fbe0000 	lw	s8,0(sp)
+8001003c:	27bd0008 	addiu	sp,sp,8
+        }
+    }
+
+    return dest;
+80010040:	03e00008 	jr	ra
+80010044:	00801025 	move	v0,a0
+
+80010048 <memcpy>:
+    for (0..len) |i| {
+80010048:	10c00010 	beqz	a2,8001008c <memcpy+0x44>
+8001004c:	00000000 	nop
+80010050:	27bdfff8 	addiu	sp,sp,-8
+80010054:	afbf0004 	sw	ra,4(sp)
+80010058:	afbe0000 	sw	s8,0(sp)
+8001005c:	03a0f025 	move	s8,sp
+80010060:	00a61021 	addu	v0,a1,a2
+80010064:	00801825 	move	v1,a0
+        dest.?[i] = src.?[i];
+80010068:	90a10000 	lbu	at,0(a1)
+    for (0..len) |i| {
+8001006c:	24a50001 	addiu	a1,a1,1
+        dest.?[i] = src.?[i];
+80010070:	a0610000 	sb	at,0(v1)
+    for (0..len) |i| {
+80010074:	14a2fffc 	bne	a1,v0,80010068 <memcpy+0x20>
+80010078:	24630001 	addiu	v1,v1,1
+8001007c:	03c0e825 	move	sp,s8
+80010080:	8fbf0004 	lw	ra,4(sp)
+80010084:	8fbe0000 	lw	s8,0(sp)
+80010088:	27bd0008 	addiu	sp,sp,8
+    return dest;
+8001008c:	03e00008 	jr	ra
+80010090:	00801025 	move	v0,a0
+
+80010094 <__start>:
+
+const bss_start = @extern([*]u8, .{ .name = "_bssStart" });
+const bss_end = @extern([*]u8, .{ .name = "_bssEnd" });
+
+/// The symbol Zig will use as the entry point. note the two underscores.
+export fn __start() noreturn {
+80010094:	27bdffe8 	addiu	sp,sp,-24
+80010098:	afbf0014 	sw	ra,20(sp)
+8001009c:	afbe0010 	sw	s8,16(sp)
+800100a0:	03a0f025 	move	s8,sp
+    // clear the bss section. global variables that are initialized to 0 tend to go here.
+    const len = bss_end - bss_start;
+    @memset(bss_start[0..len], 0);
+800100a4:	3c018001 	lui	at,0x8001
+800100a8:	24050000 	li	a1,0
+800100ac:	242416e8 	addiu	a0,at,5864
+800100b0:	3c018001 	lui	at,0x8001
+800100b4:	242116e8 	addiu	at,at,5864
+800100b8:	0c004000 	jal	80010000 <memset>
+800100bc:	00243023 	subu	a2,at,a0
+800100c0:	3c01bf80 	lui	at,0xbf80
+800100c4:	34211074 	ori	at,at,0x1074
+
+    cornet.interrupts.disableInterruptHandlers();
+
+    // Global constructors would go here. I don't believe I use anything in that atm
+
+    main_module.main();
+800100c8:	0c004034 	jal	800100d0 <main.main>
+800100cc:	ac200000 	sw	zero,0(at)
+
+800100d0 <main.main>:
+const vram_buf_b: VramBufferArea = .{
+    .x = SCREEN_WIDTH,
+    .y = 0,
+};
+
+pub fn main() noreturn {
+800100d0:	27bdff18 	addiu	sp,sp,-232
+800100d4:	afbf00e4 	sw	ra,228(sp)
+800100d8:	afbe00e0 	sw	s8,224(sp)
+800100dc:	afb700dc 	sw	s7,220(sp)
+800100e0:	afb600d8 	sw	s6,216(sp)
+800100e4:	afb500d4 	sw	s5,212(sp)
+800100e8:	afb400d0 	sw	s4,208(sp)
+800100ec:	afb300cc 	sw	s3,204(sp)
+800100f0:	afb200c8 	sw	s2,200(sp)
+800100f4:	afb100c4 	sw	s1,196(sp)
+800100f8:	afb000c0 	sw	s0,192(sp)
+800100fc:	03a0f025 	move	s8,sp
+80010100:	3c10bf80 	lui	s0,0xbf80
+80010104:	2403004d 	li	v1,77
+80010108:	24040025 	li	a0,37
+8001010c:	3601105a 	ori	at,s0,0x105a
+var enabled_loggers: EnabledLoggers = .{};
+
+/// Enable logging to the PS1's SIO1 interface.
+pub fn enableSio1Logging() void {
+    // Reset the serial interface...
+    sio.CTRL(1).reset = true;
+80010110:	94220000 	lhu	v0,0(at)
+80010114:	00000000 	nop
+80010118:	34420040 	ori	v0,v0,0x40
+8001011c:	a4220000 	sh	v0,0(at)
+80010120:	36021058 	ori	v0,s0,0x1058
+
+    // ...and initialize it to output data with
+    // 8 data bits, 1 stop bit and no parity...
+    sio.MODE(1).* = sio.SerialIoMode{
+80010124:	a4430000 	sh	v1,0(v0)
+80010128:	3602105e 	ori	v0,s0,0x105e
+8001012c:	24030126 	li	v1,294
+        .char_length = .bits_8,
+        .stop_bit_length = .bits_1,
+    };
+
+    // ...at 115200bps.
+    sio.BAUD(1).* = psx.common.F_CPU / 115200;
+80010130:	a4430000 	sh	v1,0(v0)
+80010134:	36021814 	ori	v0,s0,0x1814
+
+    // Turn SIO1 on.
+    sio.CTRL(1).* = sio.SerialIoControl{
+80010138:	a4240000 	sh	a0,0(at)
+8001013c:	3c030010 	lui	v1,0x10
+    stdio.enableSio1Logging();
+
+    graphics.setupGpu(
+        gpu.STAT.mode,
+80010140:	8c410000 	lw	at,0(v0)
+80010144:	00000000 	nop
+80010148:	00230824 	and	at,at,v1
+    graphics.setupGpu(
+8001014c:	0c00424f 	jal	8001093c <graphics.setupGpu>
+80010150:	00012502 	srl	a0,at,0x14
+80010154:	36021054 	ori	v0,s0,0x1054
+
+    enabled_loggers.sio1 = true;
+}
+
+pub fn printSio1Character(char: u8) void {
+    while (sio.STAT(1).cts and !sio.STAT(1).tx_ready) {}
+80010158:	8c410000 	lw	at,0(v0)
+8001015c:	00000000 	nop
+80010160:	30210100 	andi	at,at,0x100
+80010164:	10200006 	beqz	at,80010180 <main.main+0xb0>
+80010168:	00000000 	nop
+8001016c:	8c410000 	lw	at,0(v0)
+80010170:	00000000 	nop
+80010174:	30210001 	andi	at,at,0x1
+80010178:	1020fff7 	beqz	at,80010158 <main.main+0x88>
+8001017c:	00000000 	nop
+80010180:	3c03bf80 	lui	v1,0xbf80
+80010184:	34621054 	ori	v0,v1,0x1054
+
+    if (sio.STAT(1).cts) {
+80010188:	8c410000 	lw	at,0(v0)
+8001018c:	00000000 	nop
+80010190:	30210100 	andi	at,at,0x100
+80010194:	10200004 	beqz	at,800101a8 <main.main+0xd8>
+80010198:	00000000 	nop
+8001019c:	34611050 	ori	at,v1,0x1050
+800101a0:	24030069 	li	v1,105
+        sio.DATA(1).* = char;
+800101a4:	a0230000 	sb	v1,0(at)
+    while (sio.STAT(1).cts and !sio.STAT(1).tx_ready) {}
+800101a8:	8c410000 	lw	at,0(v0)
+800101ac:	00000000 	nop
+800101b0:	30210100 	andi	at,at,0x100
+800101b4:	10200006 	beqz	at,800101d0 <main.main+0x100>
+800101b8:	00000000 	nop
+800101bc:	8c410000 	lw	at,0(v0)
+800101c0:	00000000 	nop
+800101c4:	30210001 	andi	at,at,0x1
+800101c8:	1020fff7 	beqz	at,800101a8 <main.main+0xd8>
+800101cc:	00000000 	nop
+800101d0:	3c03bf80 	lui	v1,0xbf80
+800101d4:	34621054 	ori	v0,v1,0x1054
+    if (sio.STAT(1).cts) {
+800101d8:	8c410000 	lw	at,0(v0)
+800101dc:	00000000 	nop
+800101e0:	30210100 	andi	at,at,0x100
+800101e4:	10200004 	beqz	at,800101f8 <main.main+0x128>
+800101e8:	00000000 	nop
+800101ec:	34611050 	ori	at,v1,0x1050
+800101f0:	2403006e 	li	v1,110
+        sio.DATA(1).* = char;
+800101f4:	a0230000 	sb	v1,0(at)
+    while (sio.STAT(1).cts and !sio.STAT(1).tx_ready) {}
+800101f8:	8c410000 	lw	at,0(v0)
+800101fc:	00000000 	nop
+80010200:	30210100 	andi	at,at,0x100
+80010204:	10200006 	beqz	at,80010220 <main.main+0x150>
+80010208:	00000000 	nop
+8001020c:	8c410000 	lw	at,0(v0)
+80010210:	00000000 	nop
+80010214:	30210001 	andi	at,at,0x1
+80010218:	1020fff7 	beqz	at,800101f8 <main.main+0x128>
+8001021c:	00000000 	nop
+80010220:	3c03bf80 	lui	v1,0xbf80
+80010224:	34621054 	ori	v0,v1,0x1054
+    if (sio.STAT(1).cts) {
+80010228:	8c410000 	lw	at,0(v0)
+8001022c:	00000000 	nop
+80010230:	30210100 	andi	at,at,0x100
+80010234:	10200004 	beqz	at,80010248 <main.main+0x178>
+80010238:	00000000 	nop
+8001023c:	34611050 	ori	at,v1,0x1050
+80010240:	24030066 	li	v1,102
+        sio.DATA(1).* = char;
+80010244:	a0230000 	sb	v1,0(at)
+    while (sio.STAT(1).cts and !sio.STAT(1).tx_ready) {}
+80010248:	8c410000 	lw	at,0(v0)
+8001024c:	00000000 	nop
+80010250:	30210100 	andi	at,at,0x100
+80010254:	10200006 	beqz	at,80010270 <main.main+0x1a0>
+80010258:	00000000 	nop
+8001025c:	8c410000 	lw	at,0(v0)
+80010260:	00000000 	nop
+80010264:	30210001 	andi	at,at,0x1
+80010268:	1020fff7 	beqz	at,80010248 <main.main+0x178>
+8001026c:	00000000 	nop
+80010270:	3c03bf80 	lui	v1,0xbf80
+80010274:	34621054 	ori	v0,v1,0x1054
+    if (sio.STAT(1).cts) {
+80010278:	8c410000 	lw	at,0(v0)
+8001027c:	00000000 	nop
+80010280:	30210100 	andi	at,at,0x100
+80010284:	10200004 	beqz	at,80010298 <main.main+0x1c8>
+80010288:	00000000 	nop
+8001028c:	34611050 	ori	at,v1,0x1050
+80010290:	2403006f 	li	v1,111
+        sio.DATA(1).* = char;
+80010294:	a0230000 	sb	v1,0(at)
+    while (sio.STAT(1).cts and !sio.STAT(1).tx_ready) {}
+80010298:	8c410000 	lw	at,0(v0)
+8001029c:	00000000 	nop
+800102a0:	30210100 	andi	at,at,0x100
+800102a4:	10200006 	beqz	at,800102c0 <main.main+0x1f0>
+800102a8:	00000000 	nop
+800102ac:	8c410000 	lw	at,0(v0)
+800102b0:	00000000 	nop
+800102b4:	30210001 	andi	at,at,0x1
+800102b8:	1020fff7 	beqz	at,80010298 <main.main+0x1c8>
+800102bc:	00000000 	nop
+800102c0:	3c02bf80 	lui	v0,0xbf80
+800102c4:	34411054 	ori	at,v0,0x1054
+    if (sio.STAT(1).cts) {
+800102c8:	8c210000 	lw	at,0(at)
+800102cc:	00000000 	nop
+800102d0:	30210100 	andi	at,at,0x100
+800102d4:	10200004 	beqz	at,800102e8 <main.main+0x218>
+800102d8:	00000000 	nop
+800102dc:	34411050 	ori	at,v0,0x1050
+800102e0:	2402003a 	li	v0,58
+        sio.DATA(1).* = char;
+800102e4:	a0220000 	sb	v0,0(at)
+800102e8:	24020050 	li	v0,80
+800102ec:	27c10028 	addiu	at,s8,40
+800102f0:	24140000 	li	s4,0
+800102f4:	24150002 	li	s5,2
+800102f8:	27d00088 	addiu	s0,s8,136
+800102fc:	27d10078 	addiu	s1,s8,120
+80010300:	27d200b8 	addiu	s2,s8,184
+/// starting at index 0 containing the result, or `error.NoSpaceLeft` if one or
+/// more bytes were truncated.
+///
+/// See `std.Io.Writer.print`.
+pub fn print(buffer: []u8, comptime format: []const u8, args: anytype) PrintError![]u8 {
+    var w: std.Io.Writer = .fixed(buffer);
+80010304:	afc20080 	sw	v0,128(s8)
+80010308:	afc1007c 	sw	at,124(s8)
+8001030c:	3c018001 	lui	at,0x8001
+80010310:	24211438 	addiu	at,at,5176
+80010314:	afc10078 	sw	at,120(s8)
+80010318:	3c018001 	lui	at,0x8001
+8001031c:	afc00084 	sw	zero,132(s8)
+80010320:	2436153e 	addiu	s6,at,5438
+///
+/// See also:
+/// * `writeAll`
+/// * `writeVec`
+pub fn write(w: *Writer, bytes: []const u8) Error!usize {
+    if (w.end + bytes.len <= w.buffer.len) {
+80010324:	8fc20084 	lw	v0,132(s8)
+/// * `print`
+/// * `writeVecAll`
+/// * `write`
+pub fn writeAll(w: *Writer, bytes: []const u8) Error!void {
+    var index: usize = 0;
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+80010328:	02b49823 	subu	s3,s5,s4
+    if (w.end + bytes.len <= w.buffer.len) {
+8001032c:	8fc30080 	lw	v1,128(s8)
+80010330:	00530821 	addu	at,v0,s3
+80010334:	0061082b 	sltu	at,v1,at
+80010338:	1420000f 	bnez	at,80010378 <main.main+0x2a8>
+8001033c:	02d42821 	addu	a1,s6,s4
+        @memcpy(w.buffer[w.end..][0..bytes.len], bytes);
+80010340:	8fc1007c 	lw	at,124(s8)
+80010344:	02603025 	move	a2,s3
+80010348:	0c004012 	jal	80010048 <memcpy>
+8001034c:	00222021 	addu	a0,at,v0
+        w.end += bytes.len;
+80010350:	8fc10084 	lw	at,132(s8)
+80010354:	00000000 	nop
+80010358:	00330821 	addu	at,at,s3
+8001035c:	afc10084 	sw	at,132(s8)
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+80010360:	0274a021 	addu	s4,s3,s4
+80010364:	2e810002 	sltiu	at,s4,2
+80010368:	1420ffee 	bnez	at,80010324 <main.main+0x254>
+8001036c:	00000000 	nop
+80010370:	080040f2 	j	800103c8 <main.main+0x2f8>
+80010374:	00000000 	nop
+    return w.vtable.drain(w, &.{bytes}, 1);
+80010378:	8fc10078 	lw	at,120(s8)
+8001037c:	02002025 	move	a0,s0
+80010380:	02403025 	move	a2,s2
+80010384:	24070001 	li	a3,1
+80010388:	24080001 	li	t0,1
+8001038c:	8c390000 	lw	t9,0(at)
+80010390:	afd300bc 	sw	s3,188(s8)
+80010394:	afc500b8 	sw	a1,184(s8)
+80010398:	0320f809 	jalr	t9
+8001039c:	02202825 	move	a1,s1
+800103a0:	97c1008c 	lhu	at,140(s8)
+800103a4:	00000000 	nop
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+800103a8:	142000f3 	bnez	at,80010778 <main.main+0x6a8>
+800103ac:	00000000 	nop
+800103b0:	8fd30088 	lw	s3,136(s8)
+800103b4:	00000000 	nop
+800103b8:	0274a021 	addu	s4,s3,s4
+800103bc:	2e810002 	sltiu	at,s4,2
+800103c0:	1420ffd8 	bnez	at,80010324 <main.main+0x254>
+800103c4:	00000000 	nop
+800103c8:	3c018001 	lui	at,0x8001
+800103cc:	24150000 	li	s5,0
+800103d0:	24110002 	li	s1,2
+800103d4:	24210c34 	addiu	at,at,3124
+800103d8:	afc10024 	sw	at,36(s8)
+800103dc:	3c018001 	lui	at,0x8001
+800103e0:	24211475 	addiu	at,at,5237
+800103e4:	afc10020 	sw	at,32(s8)
+800103e8:	27c100b8 	addiu	at,s8,184
+800103ec:	afc1001c 	sw	at,28(s8)
+800103f0:	27c10078 	addiu	at,s8,120
+800103f4:	afc10018 	sw	at,24(s8)
+800103f8:	27c100b0 	addiu	at,s8,176
+800103fc:	afc10014 	sw	at,20(s8)
+80010400:	3c018001 	lui	at,0x8001
+80010404:	08004104 	j	80010410 <main.main+0x340>
+80010408:	24321541 	addiu	s2,at,5441
+                for (value, 0..) |elem, i| {
+                    try w.printValue(fmt, options, elem, max_depth - 1);
+                    if (i != value.len - 1) {
+                        try w.writeAll(", ");
+                    }
+                }
+8001040c:	26b50001 	addiu	s5,s5,1
+                for (value, 0..) |elem, i| {
+80010410:	8fc10024 	lw	at,36(s8)
+80010414:	00000000 	nop
+80010418:	00350821 	addu	at,at,s5
+8001041c:	90230000 	lbu	v1,0(at)
+80010420:	00000000 	nop
+
+    var a: MinInt = abs_value;
+    var index: usize = buf.len;
+
+    if (base == 10) {
+        while (a >= 100) : (a = @divTrunc(a, 100)) {
+80010424:	2c610064 	sltiu	at,v1,100
+80010428:	14200015 	bnez	at,80010480 <main.main+0x3b0>
+8001042c:	00000000 	nop
+80010430:	306100ff 	andi	at,v1,0xff
+80010434:	000110c0 	sll	v0,at,0x3
+80010438:	00411021 	addu	v0,v0,at
+8001043c:	00010940 	sll	at,at,0x5
+80010440:	00220821 	addu	at,at,v0
+80010444:	2402001e 	li	v0,30
+80010448:	00012302 	srl	a0,at,0xc
+            index -= 2;
+            buf[index..][0..2].* = std.fmt.digits2(@intCast(a % 100));
+8001044c:	00040880 	sll	at,a0,0x2
+80010450:	00042940 	sll	a1,a0,0x5
+80010454:	00a10823 	subu	at,a1,at
+80010458:	00610821 	addu	at,v1,at
+/// Converts values in the range [0, 100) to a base 10 string.
+pub fn digits2(value: u8) [2]u8 {
+    if (builtin.mode == .small) {
+        return .{ @intCast('0' + value / 10), @intCast('0' + value % 10) };
+    } else {
+        return "00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899"[value * 2 ..][0..2].*;
+8001045c:	8fc30020 	lw	v1,32(s8)
+80010460:	00010840 	sll	at,at,0x1
+80010464:	302100fe 	andi	at,at,0xfe
+80010468:	00610821 	addu	at,v1,at
+8001046c:	90230001 	lbu	v1,1(at)
+80010470:	90210000 	lbu	at,0(at)
+80010474:	a3c300a8 	sb	v1,168(s8)
+        }
+
+        if (a < 10) {
+80010478:	08004124 	j	80010490 <main.main+0x3c0>
+8001047c:	a3c100a7 	sb	at,167(s8)
+80010480:	2c61000a 	sltiu	at,v1,10
+80010484:	10200006 	beqz	at,800104a0 <main.main+0x3d0>
+80010488:	24020020 	li	v0,32
+8001048c:	00602025 	move	a0,v1
+            index -= 1;
+            buf[index] = '0' + @as(u8, @intCast(a));
+80010490:	02020821 	addu	at,s0,v0
+80010494:	34830030 	ori	v1,a0,0x30
+80010498:	08004131 	j	800104c4 <main.main+0x3f4>
+8001049c:	a0230000 	sb	v1,0(at)
+800104a0:	00030840 	sll	at,v1,0x1
+800104a4:	8fc20020 	lw	v0,32(s8)
+800104a8:	302100fe 	andi	at,at,0xfe
+800104ac:	00410821 	addu	at,v0,at
+800104b0:	90220001 	lbu	v0,1(at)
+800104b4:	90210000 	lbu	at,0(at)
+        } else {
+            index -= 2;
+            buf[index..][0..2].* = std.fmt.digits2(@intCast(a));
+800104b8:	a3c200a8 	sb	v0,168(s8)
+800104bc:	2402001f 	li	v0,31
+800104c0:	a3c100a7 	sb	at,167(s8)
+            index -= 1;
+            buf[index] = '+';
+        }
+    }
+
+    return w.alignBufferOptions(buf[index..], options);
+800104c4:	24010021 	li	at,33
+800104c8:	0202b821 	addu	s7,s0,v0
+800104cc:	24160000 	li	s6,0
+800104d0:	00229823 	subu	s3,at,v0
+    if (w.end + bytes.len <= w.buffer.len) {
+800104d4:	8fc20084 	lw	v0,132(s8)
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+800104d8:	0276a023 	subu	s4,s3,s6
+    if (w.end + bytes.len <= w.buffer.len) {
+800104dc:	8fc30080 	lw	v1,128(s8)
+800104e0:	00540821 	addu	at,v0,s4
+800104e4:	0061082b 	sltu	at,v1,at
+800104e8:	1420000f 	bnez	at,80010528 <main.main+0x458>
+800104ec:	02f62821 	addu	a1,s7,s6
+        @memcpy(w.buffer[w.end..][0..bytes.len], bytes);
+800104f0:	8fc1007c 	lw	at,124(s8)
+800104f4:	02803025 	move	a2,s4
+800104f8:	0c004012 	jal	80010048 <memcpy>
+800104fc:	00222021 	addu	a0,at,v0
+        w.end += bytes.len;
+80010500:	8fc10084 	lw	at,132(s8)
+80010504:	00000000 	nop
+80010508:	00340821 	addu	at,at,s4
+8001050c:	afc10084 	sw	at,132(s8)
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+80010510:	0296b021 	addu	s6,s4,s6
+80010514:	02d3082b 	sltu	at,s6,s3
+80010518:	1420ffee 	bnez	at,800104d4 <main.main+0x404>
+8001051c:	00000000 	nop
+80010520:	0800415e 	j	80010578 <main.main+0x4a8>
+80010524:	00000000 	nop
+    return w.vtable.drain(w, &.{bytes}, 1);
+80010528:	8fc10078 	lw	at,120(s8)
+8001052c:	8fc4001c 	lw	a0,28(s8)
+80010530:	8fc60014 	lw	a2,20(s8)
+80010534:	24070001 	li	a3,1
+80010538:	8c390000 	lw	t9,0(at)
+8001053c:	afd400b4 	sw	s4,180(s8)
+80010540:	afc500b0 	sw	a1,176(s8)
+80010544:	8fc50018 	lw	a1,24(s8)
+80010548:	0320f809 	jalr	t9
+8001054c:	24080001 	li	t0,1
+80010550:	97c100bc 	lhu	at,188(s8)
+80010554:	00000000 	nop
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+80010558:	14200087 	bnez	at,80010778 <main.main+0x6a8>
+8001055c:	00000000 	nop
+80010560:	8fd400b8 	lw	s4,184(s8)
+80010564:	00000000 	nop
+80010568:	0296b021 	addu	s6,s4,s6
+8001056c:	02d3082b 	sltu	at,s6,s3
+80010570:	1420ffd8 	bnez	at,800104d4 <main.main+0x404>
+80010574:	00000000 	nop
+80010578:	12b1002d 	beq	s5,s1,80010630 <main.main+0x560>
+8001057c:	00000000 	nop
+80010580:	24130000 	li	s3,0
+    if (w.end + bytes.len <= w.buffer.len) {
+80010584:	8fc20084 	lw	v0,132(s8)
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+80010588:	0233a023 	subu	s4,s1,s3
+    if (w.end + bytes.len <= w.buffer.len) {
+8001058c:	8fc30080 	lw	v1,128(s8)
+80010590:	00540821 	addu	at,v0,s4
+80010594:	0061082b 	sltu	at,v1,at
+80010598:	1420000f 	bnez	at,800105d8 <main.main+0x508>
+8001059c:	02532821 	addu	a1,s2,s3
+        @memcpy(w.buffer[w.end..][0..bytes.len], bytes);
+800105a0:	8fc1007c 	lw	at,124(s8)
+800105a4:	02803025 	move	a2,s4
+800105a8:	0c004012 	jal	80010048 <memcpy>
+800105ac:	00222021 	addu	a0,at,v0
+        w.end += bytes.len;
+800105b0:	8fc10084 	lw	at,132(s8)
+800105b4:	00000000 	nop
+800105b8:	00340821 	addu	at,at,s4
+800105bc:	afc10084 	sw	at,132(s8)
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+800105c0:	02939821 	addu	s3,s4,s3
+800105c4:	2e610002 	sltiu	at,s3,2
+800105c8:	1420ffee 	bnez	at,80010584 <main.main+0x4b4>
+800105cc:	00000000 	nop
+800105d0:	08004103 	j	8001040c <main.main+0x33c>
+800105d4:	00000000 	nop
+    return w.vtable.drain(w, &.{bytes}, 1);
+800105d8:	8fc10078 	lw	at,120(s8)
+800105dc:	8fc6001c 	lw	a2,28(s8)
+800105e0:	02002025 	move	a0,s0
+800105e4:	24070001 	li	a3,1
+800105e8:	8c390000 	lw	t9,0(at)
+800105ec:	afd400bc 	sw	s4,188(s8)
+800105f0:	afc500b8 	sw	a1,184(s8)
+800105f4:	8fc50018 	lw	a1,24(s8)
+800105f8:	0320f809 	jalr	t9
+800105fc:	24080001 	li	t0,1
+80010600:	97c1008c 	lhu	at,140(s8)
+80010604:	00000000 	nop
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+80010608:	1420005b 	bnez	at,80010778 <main.main+0x6a8>
+8001060c:	00000000 	nop
+80010610:	8fd40088 	lw	s4,136(s8)
+80010614:	00000000 	nop
+80010618:	02939821 	addu	s3,s4,s3
+8001061c:	2e610002 	sltiu	at,s3,2
+80010620:	1420ffd8 	bnez	at,80010584 <main.main+0x4b4>
+80010624:	00000000 	nop
+80010628:	08004103 	j	8001040c <main.main+0x33c>
+8001062c:	00000000 	nop
+80010630:	3c018001 	lui	at,0x8001
+80010634:	24140000 	li	s4,0
+80010638:	24150002 	li	s5,2
+8001063c:	27d00088 	addiu	s0,s8,136
+80010640:	27d10078 	addiu	s1,s8,120
+80010644:	27d200b8 	addiu	s2,s8,184
+80010648:	24361448 	addiu	s6,at,5192
+    if (w.end + bytes.len <= w.buffer.len) {
+8001064c:	8fc20084 	lw	v0,132(s8)
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+80010650:	02b49823 	subu	s3,s5,s4
+    if (w.end + bytes.len <= w.buffer.len) {
+80010654:	8fc30080 	lw	v1,128(s8)
+80010658:	00530821 	addu	at,v0,s3
+8001065c:	0061082b 	sltu	at,v1,at
+80010660:	1420000f 	bnez	at,800106a0 <main.main+0x5d0>
+80010664:	02d42821 	addu	a1,s6,s4
+        @memcpy(w.buffer[w.end..][0..bytes.len], bytes);
+80010668:	8fc1007c 	lw	at,124(s8)
+8001066c:	02603025 	move	a2,s3
+80010670:	0c004012 	jal	80010048 <memcpy>
+80010674:	00222021 	addu	a0,at,v0
+        w.end += bytes.len;
+80010678:	8fc10084 	lw	at,132(s8)
+8001067c:	00000000 	nop
+80010680:	00330821 	addu	at,at,s3
+80010684:	afc10084 	sw	at,132(s8)
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+80010688:	0274a021 	addu	s4,s3,s4
+8001068c:	2e810002 	sltiu	at,s4,2
+80010690:	1420ffee 	bnez	at,8001064c <main.main+0x57c>
+80010694:	00000000 	nop
+80010698:	080041bc 	j	800106f0 <main.main+0x620>
+8001069c:	00000000 	nop
+    return w.vtable.drain(w, &.{bytes}, 1);
+800106a0:	8fc10078 	lw	at,120(s8)
+800106a4:	02002025 	move	a0,s0
+800106a8:	02403025 	move	a2,s2
+800106ac:	24070001 	li	a3,1
+800106b0:	24080001 	li	t0,1
+800106b4:	8c390000 	lw	t9,0(at)
+800106b8:	afd300bc 	sw	s3,188(s8)
+800106bc:	afc500b8 	sw	a1,184(s8)
+800106c0:	0320f809 	jalr	t9
+800106c4:	02202825 	move	a1,s1
+800106c8:	97c1008c 	lhu	at,140(s8)
+800106cc:	00000000 	nop
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+800106d0:	14200029 	bnez	at,80010778 <main.main+0x6a8>
+800106d4:	00000000 	nop
+800106d8:	8fd30088 	lw	s3,136(s8)
+800106dc:	00000000 	nop
+800106e0:	0274a021 	addu	s4,s3,s4
+800106e4:	2e810002 	sltiu	at,s4,2
+800106e8:	1420ffd8 	bnez	at,8001064c <main.main+0x57c>
+800106ec:	00000000 	nop
+800106f0:	3c018001 	lui	at,0x8001
+800106f4:	24130001 	li	s3,1
+800106f8:	27d00088 	addiu	s0,s8,136
+800106fc:	27d10078 	addiu	s1,s8,120
+80010700:	27d200b8 	addiu	s2,s8,184
+80010704:	24341435 	addiu	s4,at,5173
+    if (w.end + bytes.len <= w.buffer.len) {
+80010708:	8fc10080 	lw	at,128(s8)
+8001070c:	8fc20084 	lw	v0,132(s8)
+80010710:	00000000 	nop
+80010714:	0041082b 	sltu	at,v0,at
+80010718:	14200035 	bnez	at,800107f0 <main.main+0x720>
+8001071c:	00000000 	nop
+    return w.vtable.drain(w, &.{bytes}, 1);
+80010720:	8fc10078 	lw	at,120(s8)
+80010724:	02002025 	move	a0,s0
+80010728:	02202825 	move	a1,s1
+8001072c:	02403025 	move	a2,s2
+80010730:	24070001 	li	a3,1
+80010734:	24080001 	li	t0,1
+80010738:	8c390000 	lw	t9,0(at)
+8001073c:	afd300bc 	sw	s3,188(s8)
+80010740:	0320f809 	jalr	t9
+80010744:	afd400b8 	sw	s4,184(s8)
+80010748:	8fc1008c 	lw	at,140(s8)
+8001074c:	00000000 	nop
+    while (index < bytes.len) index += try w.write(bytes[index..]);
+80010750:	3021ffff 	andi	at,at,0xffff
+80010754:	14200008 	bnez	at,80010778 <main.main+0x6a8>
+80010758:	00000000 	nop
+8001075c:	8fc10088 	lw	at,136(s8)
+80010760:	00000000 	nop
+80010764:	1020ffe8 	beqz	at,80010708 <main.main+0x638>
+80010768:	00000000 	nop
+    w.print(format, args) catch |err| switch (err) {
+        error.WriteFailed => return error.NoSpaceLeft,
+    };
+    return w.buffered();
+8001076c:	8fc20084 	lw	v0,132(s8)
+80010770:	08004204 	j	80010810 <main.main+0x740>
+80010774:	00000000 	nop
+80010778:	3c018001 	lui	at,0x8001
+8001077c:	24020000 	li	v0,0
+80010780:	24050029 	li	a1,41
+80010784:	2423144b 	addiu	v1,at,5195
+80010788:	3c01bf80 	lui	at,0xbf80
+8001078c:	34241054 	ori	a0,at,0x1054
+80010790:	080041e9 	j	800107a4 <main.main+0x6d4>
+80010794:	34261050 	ori	a2,at,0x1050
+
+pub fn print(string: []const u8) void {
+    if (enabled_loggers.sio1) {
+        for (string) |char| {
+            printSio1Character(char);
+        }
+80010798:	24420001 	addiu	v0,v0,1
+        for (string) |char| {
+8001079c:	1045003a 	beq	v0,a1,80010888 <main.main+0x7b8>
+800107a0:	00000000 	nop
+800107a4:	00620821 	addu	at,v1,v0
+800107a8:	90270000 	lbu	a3,0(at)
+    while (sio.STAT(1).cts and !sio.STAT(1).tx_ready) {}
+800107ac:	8c810000 	lw	at,0(a0)
+800107b0:	00000000 	nop
+800107b4:	30210100 	andi	at,at,0x100
+800107b8:	10200006 	beqz	at,800107d4 <main.main+0x704>
+800107bc:	00000000 	nop
+800107c0:	8c810000 	lw	at,0(a0)
+800107c4:	00000000 	nop
+800107c8:	30210001 	andi	at,at,0x1
+800107cc:	1020fff7 	beqz	at,800107ac <main.main+0x6dc>
+800107d0:	00000000 	nop
+    if (sio.STAT(1).cts) {
+800107d4:	8c810000 	lw	at,0(a0)
+800107d8:	00000000 	nop
+800107dc:	30210100 	andi	at,at,0x100
+800107e0:	1020ffed 	beqz	at,80010798 <main.main+0x6c8>
+800107e4:	00000000 	nop
+800107e8:	080041e6 	j	80010798 <main.main+0x6c8>
+800107ec:	a0c70000 	sb	a3,0(a2)
+        @memcpy(w.buffer[w.end..][0..bytes.len], bytes);
+800107f0:	8fc1007c 	lw	at,124(s8)
+800107f4:	00000000 	nop
+800107f8:	00220821 	addu	at,at,v0
+800107fc:	2402000a 	li	v0,10
+80010800:	a0220000 	sb	v0,0(at)
+        w.end += bytes.len;
+80010804:	8fc10084 	lw	at,132(s8)
+80010808:	00000000 	nop
+8001080c:	24220001 	addiu	v0,at,1
+    if (enabled_loggers.sio1) {
+80010810:	1040001d 	beqz	v0,80010888 <main.main+0x7b8>
+80010814:	00000000 	nop
+80010818:	3c01bf80 	lui	at,0xbf80
+8001081c:	8fc3007c 	lw	v1,124(s8)
+80010820:	24040000 	li	a0,0
+80010824:	34251054 	ori	a1,at,0x1054
+80010828:	0800420f 	j	8001083c <main.main+0x76c>
+8001082c:	34261050 	ori	a2,at,0x1050
+        }
+80010830:	24840001 	addiu	a0,a0,1
+        for (string) |char| {
+80010834:	10820014 	beq	a0,v0,80010888 <main.main+0x7b8>
+80010838:	00000000 	nop
+8001083c:	00640821 	addu	at,v1,a0
+80010840:	90270000 	lbu	a3,0(at)
+    while (sio.STAT(1).cts and !sio.STAT(1).tx_ready) {}
+80010844:	8ca10000 	lw	at,0(a1)
+80010848:	00000000 	nop
+8001084c:	30210100 	andi	at,at,0x100
+80010850:	10200006 	beqz	at,8001086c <main.main+0x79c>
+80010854:	00000000 	nop
+80010858:	8ca10000 	lw	at,0(a1)
+8001085c:	00000000 	nop
+80010860:	30210001 	andi	at,at,0x1
+80010864:	1020fff7 	beqz	at,80010844 <main.main+0x774>
+80010868:	00000000 	nop
+    if (sio.STAT(1).cts) {
+8001086c:	8ca10000 	lw	at,0(a1)
+80010870:	00000000 	nop
+80010874:	30210100 	andi	at,at,0x100
+80010878:	1020ffed 	beqz	at,80010830 <main.main+0x760>
+8001087c:	00000000 	nop
+80010880:	0800420c 	j	80010830 <main.main+0x760>
+80010884:	a0c70000 	sb	a3,0(a2)
+80010888:	3c01bf80 	lui	at,0xbf80
+8001088c:	3c0b8001 	lui	t3,0x8001
+80010890:	3c030100 	lui	v1,0x100
+80010894:	3c050400 	lui	a1,0x400
+80010898:	3c0d0020 	lui	t5,0x20
+8001089c:	3c07a000 	lui	a3,0xa000
+800108a0:	35a80020 	ori	t0,t5,0x20
+800108a4:	342210a8 	ori	v0,at,0x10a8
+800108a8:	34241814 	ori	a0,at,0x1814
+800108ac:	34261810 	ori	a2,at,0x1810
+800108b0:	34a90002 	ori	t1,a1,0x2
+800108b4:	342a10a0 	ori	t2,at,0x10a0
+800108b8:	256b0c34 	addiu	t3,t3,3124
+800108bc:	342c10a4 	ori	t4,at,0x10a4
+800108c0:	35ad0010 	ori	t5,t5,0x10
+800108c4:	346e0201 	ori	t6,v1,0x201
+    while (!irq.STAT.vblank) {}
+}
+
+pub fn waitForGpuDmaDone() void {
+    // Wait for the GPU's DMA channel to finish any pending transfers
+    while (dma.CHAN(.gpu).start) {}
+800108c8:	8c410000 	lw	at,0(v0)
+800108cc:	00000000 	nop
+800108d0:	00230824 	and	at,at,v1
+800108d4:	1420fffc 	bnez	at,800108c8 <main.main+0x7f8>
+800108d8:	00000000 	nop
+    // Wait for the GPU itself to flush the last chunk
+    while (!gpu.STAT.idle) {}
+800108dc:	8c810000 	lw	at,0(a0)
+800108e0:	00000000 	nop
+800108e4:	00250824 	and	at,at,a1
+800108e8:	1020fffc 	beqz	at,800108dc <main.main+0x80c>
+800108ec:	00000000 	nop
+    gpu.GP1.* = gp1.dmaDirection(.off);
+800108f0:	ac850000 	sw	a1,0(a0)
+    while (!gpu.STAT.idle) {}
+800108f4:	8c810000 	lw	at,0(a0)
+800108f8:	00000000 	nop
+800108fc:	00250824 	and	at,at,a1
+80010900:	1020fffc 	beqz	at,800108f4 <main.main+0x824>
+80010904:	00000000 	nop
+    gpu.GP0.* = gp0.vramWrite();
+80010908:	acc70000 	sw	a3,0(a2)
+    gpu.GP0.* = gp0.xy(@bitCast(x), @bitCast(y));
+8001090c:	acc00000 	sw	zero,0(a2)
+    gpu.GP0.* = gp0.xy(@bitCast(width), @bitCast(height));
+80010910:	acc80000 	sw	t0,0(a2)
+80010914:	8c810000 	lw	at,0(a0)
+80010918:	00000000 	nop
+8001091c:	00250824 	and	at,at,a1
+80010920:	1020fffc 	beqz	at,80010914 <main.main+0x844>
+80010924:	00000000 	nop
+    gpu.GP1.* = gp1.dmaDirection(.write);
+80010928:	ac890000 	sw	t1,0(a0)
+    dma.BASE(.gpu).* = @intFromPtr(data);
+8001092c:	ad4b0000 	sw	t3,0(t2)
+        .blocks = @truncate(length / 16),
+80010930:	ad8d0000 	sw	t5,0(t4)
+            0,
+            0,
+            32,
+            32,
+        );
+    }
+80010934:	08004232 	j	800108c8 <main.main+0x7f8>
+80010938:	ac4e0000 	sw	t6,0(v0)
+
+8001093c <graphics.setupGpu>:
+) void {
+8001093c:	27bdfff8 	addiu	sp,sp,-8
+80010940:	afbf0004 	sw	ra,4(sp)
+80010944:	afbe0000 	sw	s8,0(sp)
+80010948:	03a0f025 	move	s8,sp
+8001094c:	3c0106c6 	lui	at,0x6c6
+80010950:	3c02bf80 	lui	v0,0xbf80
+80010954:	3c060704 	lui	a2,0x704
+80010958:	30850001 	andi	a1,a0,0x1
+8001095c:	34431814 	ori	v1,v0,0x1814
+80010960:	34210260 	ori	at,at,0x260
+    gpu.GP1.* = gp1.reset();
+80010964:	ac600000 	sw	zero,0(v1)
+/// https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gp107h-vertical-display-range-on-screen
+pub fn fbRangeV(y1: u32, y2: u32) u32 {
+    return @backingInt(Gp1Command{
+        .data = @backingInt(FbRangeV{
+            .y1 = @truncate(y1),
+            .y2 = @truncate(y2),
+80010968:	14a00007 	bnez	a1,80010988 <graphics.setupGpu+0x4c>
+8001096c:	ac610000 	sw	at,0(v1)
+80010970:	34c40010 	ori	a0,a2,0x10
+    gpu.GP1.* = gp1.fbRangeV(y - offset_y, y + offset_y);
+80010974:	ac640000 	sw	a0,0(v1)
+};
+
+/// GP1(08h) - Display mode
+/// REF: https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gp108h-display-mode
+pub fn fbMode(args: FbMode) u32 {
+    return @backingInt(Gp1Command{
+80010978:	10a00007 	beqz	a1,80010998 <graphics.setupGpu+0x5c>
+8001097c:	3c040800 	lui	a0,0x800
+80010980:	08004267 	j	8001099c <graphics.setupGpu+0x60>
+80010984:	34850009 	ori	a1,a0,0x9
+80010988:	34c46c2b 	ori	a0,a2,0x6c2b
+8001098c:	ac640000 	sw	a0,0(v1)
+80010990:	14a0fffb 	bnez	a1,80010980 <graphics.setupGpu+0x44>
+80010994:	3c040800 	lui	a0,0x800
+80010998:	34850001 	ori	a1,a0,0x1
+8001099c:	3c010300 	lui	at,0x300
+    gpu.GP1.* = gp1.fbMode(.{
+800109a0:	ac650000 	sw	a1,0(v1)
+800109a4:	344510f0 	ori	a1,v0,0x10f0
+800109a8:	2406fffe 	li	a2,-2
+800109ac:	34840800 	ori	a0,a0,0x800
+    gpu.GP1.* = gp1.displayBlank(false);
+800109b0:	ac610000 	sw	at,0(v1)
+800109b4:	344110e8 	ori	at,v0,0x10e8
+800109b8:	344310a8 	ori	v1,v0,0x10a8
+800109bc:	34421074 	ori	v0,v0,0x1074
+    irq.MASK.vblank = false;
+800109c0:	8c470000 	lw	a3,0(v0)
+800109c4:	00000000 	nop
+800109c8:	00e63024 	and	a2,a3,a2
+800109cc:	ac460000 	sw	a2,0(v0)
+    dma.CTRL.* = dma.DmaControl{
+800109d0:	aca40000 	sw	a0,0(a1)
+    dma.CHAN(.gpu).* = @fromBackingInt(0);
+800109d4:	ac600000 	sw	zero,0(v1)
+    dma.CHAN(.otc).* = @fromBackingInt(0);
+800109d8:	ac200000 	sw	zero,0(at)
+800109dc:	03c0e825 	move	sp,s8
+800109e0:	8fbe0000 	lw	s8,0(sp)
+800109e4:	8fbf0004 	lw	ra,4(sp)
+800109e8:	00000000 	nop
+800109ec:	03e00008 	jr	ra
+800109f0:	27bd0008 	addiu	sp,sp,8
+
+800109f4 <Io.Writer.unimplementedSendFile>:
+    return 0;
+}
+
+/// For use when the `Writer` implementation can cannot offer a more efficient
+/// implementation than a basic read/write loop on the file.
+pub fn unimplementedSendFile(w: *Writer, file_reader: *File.Reader, limit: Limit) FileError!usize {
+800109f4:	27bdfff8 	addiu	sp,sp,-8
+800109f8:	afbf0004 	sw	ra,4(sp)
+800109fc:	afbe0000 	sw	s8,0(sp)
+80010a00:	03a0f025 	move	s8,sp
+80010a04:	24010005 	li	at,5
+    _ = w;
+    _ = file_reader;
+    _ = limit;
+    return error.Unimplemented;
+80010a08:	ac800000 	sw	zero,0(a0)
+80010a0c:	00801025 	move	v0,a0
+80010a10:	ac810004 	sw	at,4(a0)
+80010a14:	03c0e825 	move	sp,s8
+80010a18:	8fbe0000 	lw	s8,0(sp)
+80010a1c:	8fbf0004 	lw	ra,4(sp)
+80010a20:	00000000 	nop
+80010a24:	03e00008 	jr	ra
+80010a28:	27bd0008 	addiu	sp,sp,8
+
+80010a2c <Io.Writer.failingRebase>:
+pub fn failingRebase(w: *Writer, preserve: usize, capacity: usize) Error!void {
+80010a2c:	27bdfff8 	addiu	sp,sp,-8
+80010a30:	afbf0004 	sw	ra,4(sp)
+80010a34:	afbe0000 	sw	s8,0(sp)
+80010a38:	03a0f025 	move	s8,sp
+    return error.WriteFailed;
+80010a3c:	24020002 	li	v0,2
+80010a40:	03c0e825 	move	sp,s8
+80010a44:	8fbe0000 	lw	s8,0(sp)
+80010a48:	8fbf0004 	lw	ra,4(sp)
+80010a4c:	00000000 	nop
+80010a50:	03e00008 	jr	ra
+80010a54:	27bd0008 	addiu	sp,sp,8
+
+80010a58 <Io.Writer.noopFlush>:
+pub fn noopFlush(w: *Writer) Error!void {
+80010a58:	27bdfff8 	addiu	sp,sp,-8
+80010a5c:	afbf0004 	sw	ra,4(sp)
+80010a60:	afbe0000 	sw	s8,0(sp)
+80010a64:	03a0f025 	move	s8,sp
+    _ = w;
+80010a68:	24020000 	li	v0,0
+80010a6c:	03c0e825 	move	sp,s8
+80010a70:	8fbe0000 	lw	s8,0(sp)
+80010a74:	8fbf0004 	lw	ra,4(sp)
+80010a78:	00000000 	nop
+80010a7c:	03e00008 	jr	ra
+80010a80:	27bd0008 	addiu	sp,sp,8
+
+80010a84 <Io.Writer.fixedDrain>:
+
+/// When this function is called it usually means the buffer got full, so it's
+/// time to return an error. However, we still need to make sure all of the
+/// available buffer has been filled. Also, it may be called from `flush` in
+/// which case it should return successfully.
+pub fn fixedDrain(w: *Writer, data: []const []const u8, splat: usize) Error!usize {
+80010a84:	27bdffc0 	addiu	sp,sp,-64
+80010a88:	afbf003c 	sw	ra,60(sp)
+80010a8c:	afbe0038 	sw	s8,56(sp)
+80010a90:	afb70034 	sw	s7,52(sp)
+80010a94:	afb60030 	sw	s6,48(sp)
+80010a98:	afb5002c 	sw	s5,44(sp)
+80010a9c:	afb40028 	sw	s4,40(sp)
+80010aa0:	afb30024 	sw	s3,36(sp)
+80010aa4:	afb20020 	sw	s2,32(sp)
+80010aa8:	afb1001c 	sw	s1,28(sp)
+80010aac:	afb00018 	sw	s0,24(sp)
+80010ab0:	03a0f025 	move	s8,sp
+80010ab4:	00808025 	move	s0,a0
+    if (data.len == 0) return 0;
+80010ab8:	10e0004d 	beqz	a3,80010bf0 <Io.Writer.fixedDrain+0x16c>
+80010abc:	24040000 	li	a0,0
+80010ac0:	00a08825 	move	s1,a1
+    for (data[0 .. data.len - 1]) |bytes| {
+80010ac4:	24f5ffff 	addiu	s5,a3,-1
+80010ac8:	12a0001b 	beqz	s5,80010b38 <Io.Writer.fixedDrain+0xb4>
+80010acc:	afc60014 	sw	a2,20(s8)
+        const dest = w.buffer[w.end..];
+80010ad0:	8e22000c 	lw	v0,12(s1)
+    for (data[0 .. data.len - 1]) |bytes| {
+80010ad4:	24d60004 	addiu	s6,a2,4
+80010ad8:	02a0b825 	move	s7,s5
+        const dest = w.buffer[w.end..];
+80010adc:	8e210008 	lw	at,8(s1)
+    for (data[0 .. data.len - 1]) |bytes| {
+80010ae0:	8ed30000 	lw	s3,0(s6)
+        const dest = w.buffer[w.end..];
+80010ae4:	0022a023 	subu	s4,at,v0
+        const len = @min(bytes.len, dest.len);
+80010ae8:	0274082b 	sltu	at,s3,s4
+80010aec:	14200002 	bnez	at,80010af8 <Io.Writer.fixedDrain+0x74>
+80010af0:	02609025 	move	s2,s3
+80010af4:	02809025 	move	s2,s4
+        const dest = w.buffer[w.end..];
+80010af8:	8e210004 	lw	at,4(s1)
+    for (data[0 .. data.len - 1]) |bytes| {
+80010afc:	8ec5fffc 	lw	a1,-4(s6)
+        @memcpy(dest[0..len], bytes[0..len]);
+80010b00:	02403025 	move	a2,s2
+80010b04:	0c004012 	jal	80010048 <memcpy>
+80010b08:	00222021 	addu	a0,at,v0
+        w.end += len;
+80010b0c:	8e21000c 	lw	at,12(s1)
+80010b10:	00000000 	nop
+80010b14:	00321021 	addu	v0,at,s2
+        if (bytes.len > dest.len) return error.WriteFailed;
+80010b18:	0293082b 	sltu	at,s4,s3
+80010b1c:	14200031 	bnez	at,80010be4 <Io.Writer.fixedDrain+0x160>
+80010b20:	ae22000c 	sw	v0,12(s1)
+    for (data[0 .. data.len - 1]) |bytes| {
+80010b24:	26f7ffff 	addiu	s7,s7,-1
+80010b28:	16e0ffec 	bnez	s7,80010adc <Io.Writer.fixedDrain+0x58>
+80010b2c:	26d60008 	addiu	s6,s6,8
+80010b30:	080042cf 	j	80010b3c <Io.Writer.fixedDrain+0xb8>
+80010b34:	00000000 	nop
+    }
+    const pattern = data[data.len - 1];
+    const dest = w.buffer[w.end..];
+80010b38:	8e22000c 	lw	v0,12(s1)
+    const pattern = data[data.len - 1];
+80010b3c:	8fc30014 	lw	v1,20(s8)
+80010b40:	001508c0 	sll	at,s5,0x3
+80010b44:	00611821 	addu	v1,v1,at
+80010b48:	8c760004 	lw	s6,4(v1)
+80010b4c:	00000000 	nop
+80010b50:	12c00027 	beqz	s6,80010bf0 <Io.Writer.fixedDrain+0x16c>
+80010b54:	24040000 	li	a0,0
+80010b58:	8e210008 	lw	at,8(s1)
+80010b5c:	8c740000 	lw	s4,0(v1)
+80010b60:	00229023 	subu	s2,at,v0
+80010b64:	8e210004 	lw	at,4(s1)
+80010b68:	00000000 	nop
+80010b6c:	00229821 	addu	s3,at,v0
+80010b70:	24010001 	li	at,1
+80010b74:	16c10016 	bne	s6,at,80010bd0 <Io.Writer.fixedDrain+0x14c>
+80010b78:	00000000 	nop
+    switch (pattern.len) {
+        0 => return 0,
+        1 => {
+            assert(splat >= dest.len);
+            @memset(dest, pattern[0]);
+80010b7c:	92850000 	lbu	a1,0(s4)
+80010b80:	02602025 	move	a0,s3
+80010b84:	0c004000 	jal	80010000 <memset>
+80010b88:	02403025 	move	a2,s2
+            w.end += dest.len;
+80010b8c:	8e21000c 	lw	at,12(s1)
+80010b90:	24040002 	li	a0,2
+80010b94:	00320821 	addu	at,at,s2
+            return error.WriteFailed;
+80010b98:	080042fc 	j	80010bf0 <Io.Writer.fixedDrain+0x16c>
+80010b9c:	ae21000c 	sw	at,12(s1)
+        },
+        else => {
+            for (0..splat) |i| {
+                const remaining = dest[i * pattern.len ..];
+                const len = @min(pattern.len, remaining.len);
+                @memcpy(remaining[0..len], pattern[0..len]);
+80010ba0:	02602025 	move	a0,s3
+80010ba4:	02802825 	move	a1,s4
+80010ba8:	0c004012 	jal	80010048 <memcpy>
+80010bac:	02a03025 	move	a2,s5
+                w.end += len;
+80010bb0:	8e21000c 	lw	at,12(s1)
+                if (pattern.len > remaining.len) return error.WriteFailed;
+80010bb4:	02769821 	addu	s3,s3,s6
+80010bb8:	0256102b 	sltu	v0,s2,s6
+                w.end += len;
+80010bbc:	00350821 	addu	at,at,s5
+80010bc0:	ae21000c 	sw	at,12(s1)
+                if (pattern.len > remaining.len) return error.WriteFailed;
+80010bc4:	02560823 	subu	at,s2,s6
+80010bc8:	14400008 	bnez	v0,80010bec <Io.Writer.fixedDrain+0x168>
+80010bcc:	00209025 	move	s2,at
+                const len = @min(pattern.len, remaining.len);
+80010bd0:	02d2082b 	sltu	at,s6,s2
+80010bd4:	1420fff2 	bnez	at,80010ba0 <Io.Writer.fixedDrain+0x11c>
+80010bd8:	02c0a825 	move	s5,s6
+80010bdc:	080042e8 	j	80010ba0 <Io.Writer.fixedDrain+0x11c>
+80010be0:	0240a825 	move	s5,s2
+        if (bytes.len > dest.len) return error.WriteFailed;
+80010be4:	080042fc 	j	80010bf0 <Io.Writer.fixedDrain+0x16c>
+80010be8:	24040002 	li	a0,2
+80010bec:	24040002 	li	a0,2
+80010bf0:	ae040004 	sw	a0,4(s0)
+80010bf4:	ae000000 	sw	zero,0(s0)
+80010bf8:	02001025 	move	v0,s0
+80010bfc:	03c0e825 	move	sp,s8
+80010c00:	8fb00018 	lw	s0,24(sp)
+80010c04:	8fb1001c 	lw	s1,28(sp)
+80010c08:	8fb20020 	lw	s2,32(sp)
+80010c0c:	8fb30024 	lw	s3,36(sp)
+80010c10:	8fb40028 	lw	s4,40(sp)
+80010c14:	8fb5002c 	lw	s5,44(sp)
+80010c18:	8fb60030 	lw	s6,48(sp)
+80010c1c:	8fb70034 	lw	s7,52(sp)
+80010c20:	8fbe0038 	lw	s8,56(sp)
+80010c24:	8fbf003c 	lw	ra,60(sp)
+80010c28:	00000000 	nop
+80010c2c:	03e00008 	jr	ra
+80010c30:	27bd0040 	addiu	sp,sp,64

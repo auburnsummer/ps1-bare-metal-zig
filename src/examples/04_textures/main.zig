@@ -24,17 +24,12 @@ fn sendVramData(
     width: u32,
     height: u32,
 ) void {
-    std.log.info("{*}", .{data});
     graphics.waitForGpuDmaDone();
-
-    std.log.info("1", .{});
 
     // Disconnect the GPU from DMA and manually send the GP0 command header to
     // kick off the VRAM upload.
     gpu.GP1.* = gp1.dmaDirection(.off);
     graphics.waitForGp0Ready();
-
-    std.log.info("2", .{});
 
     gpu.GP0.* = gp0.vramWrite();
     gpu.GP0.* = gp0.xy(@bitCast(x), @bitCast(y));
@@ -44,16 +39,15 @@ fn sendVramData(
     // area, assuming 16bpp and rounding up.
     const length = ((width * height) + 1) / 2;
 
-    // graphics.waitForGp0Ready(); <-- huh?? I need to comment this out for it to work but why
+    std.log.info("1", .{});
+    graphics.waitForGp0Ready(); // <-- huh?? I need to comment this out for it to work but why
 
-    std.log.info("3", .{});
+    std.log.info("2", .{});
 
     // length should be dividable by 16, DMA does blocks of 16
     if (length % 16 != 0) {
         unreachable;
     }
-
-    std.log.info("4", .{});
 
     gpu.GP1.* = gp1.dmaDirection(.write);
     dma.BASE(.gpu).* = @intFromPtr(data);

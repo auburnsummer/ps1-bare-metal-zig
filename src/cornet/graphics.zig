@@ -6,7 +6,7 @@ const dma = @import("psx").dma;
 const std = @import("std");
 
 pub fn waitForGp0Ready() void {
-    while (!gpu.STAT.idle) {}
+    while (!gpu.STAT.write_fifo_empty) {}
 }
 
 pub fn setupGpu(
@@ -49,6 +49,8 @@ pub fn setupGpu(
     });
 
     gpu.GP1.* = gp1.displayBlank(false);
+
+    irq.MASK.vblank = false;
 
     dma.CTRL.* = dma.DmaControl{
         .gpu = .{ .enabled = true },

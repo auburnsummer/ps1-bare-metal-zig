@@ -34,6 +34,7 @@ const std = @import("std");
 // We're going to convert our texture into raw binary data using a Python script
 // which is available to be embedded using @embedFile. See build.zig for details.
 const image_data align(4) = @embedFile("test16bpp.dat").*;
+const image: [*]const u32 = @ptrCast(&image_data);
 
 const SCREEN_HRES: gpu.HorizontalResolution = .res_320;
 const SCREEN_VRES: gpu.VerticalResolution = .res_240;
@@ -43,7 +44,7 @@ const SCREEN_HEIGHT = 240;
 const DMA_CHUNK_SIZE = 16;
 
 fn sendVramData(
-    data: *const anyopaque,
+    data: [*]const u32,
     x: u32,
     y: u32,
     width: u32,
@@ -98,7 +99,7 @@ const TextureInfo = struct {
 };
 
 fn uploadTexture(
-    data: *const anyopaque,
+    data: [*]const u32,
     x: u32,
     y: u32,
     width: u32,
@@ -165,7 +166,7 @@ pub fn main() noreturn {
     );
 
     const texture = uploadTexture(
-        &image_data,
+        image,
         SCREEN_WIDTH * 2,
         0,
         32,

@@ -22,7 +22,7 @@
 //  https://gameprogrammingpatterns.com/double-buffer.html
 
 // NOTE: many shared functions introduced in previous examples will be
-// omitted and copies from the `cornet` library will be used instead.
+// omitted and copies from the `cornet` module will be used instead.
 
 const graphics = @import("cornet").graphics;
 const stdio = @import("cornet").stdio;
@@ -90,7 +90,7 @@ pub fn main() noreturn {
         // Clear the buffer by filling it with solid gray, then draw a yellow
         // bouncing square using a rectangle command.
         gpu.GP0.* = gp0.vramFill(.{ .r = 64, .g = 64, .b = 64 });
-        // Recall that vramFill does not take into account the fbOrigin
+        // Recall that vramFill does not take into account the fbOrigin.
         gpu.GP0.* = gp0.xy(buffer_x, buffer_y);
         gpu.GP0.* = gp0.xy(SCREEN_WIDTH, SCREEN_HEIGHT);
 

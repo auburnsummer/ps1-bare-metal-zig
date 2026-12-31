@@ -13,6 +13,7 @@ pub const std_options = stdio.std_options;
 
 // Add symbols like `memset`, `memcpy` etc.
 // Normally this would be provided by Zig's `compiler-rt`, but it doesn't support MIPS-I.
+// We also disable Zig's compiler-rt in our build.zig.
 comptime {
     _ = @import("rt");
 }
@@ -31,4 +32,7 @@ export fn __start() noreturn {
     // Global constructors would go here. I don't believe I use anything in that atm
 
     main_module.main();
+
+    // Global destructors would go here. But main() is `noreturn` so is it possible to
+    // reach here?
 }

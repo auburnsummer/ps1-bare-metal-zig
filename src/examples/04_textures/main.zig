@@ -33,7 +33,7 @@ const std = @import("std");
 
 // We're going to convert our texture into raw binary data using a Python script
 // which is available to be embedded using @embedFile. See build.zig for details.
-const imageData align(4) = @embedFile("test16bpp.dat").*;
+const image_data align(4) = @embedFile("test16bpp.dat").*;
 
 const SCREEN_HRES: gpu.HorizontalResolution = .res_320;
 const SCREEN_VRES: gpu.VerticalResolution = .res_240;
@@ -73,7 +73,7 @@ fn sendVramData(
     // block of memory). Slice mode can only send whole chunks, so we must
     // ensure our transfer length is a multiple of 16 words.
     if (length % DMA_CHUNK_SIZE != 0) {
-        unreachable;
+        @panic("transfer length not 16");
     }
 
     gpu.GP1.* = gp1.dmaDirection(.write);
@@ -165,7 +165,7 @@ pub fn main() noreturn {
     );
 
     const texture = uploadTexture(
-        &imageData,
+        &image_data,
         SCREEN_WIDTH * 2,
         0,
         32,

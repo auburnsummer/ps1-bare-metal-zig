@@ -101,7 +101,7 @@ const vram_buf_b: VramBufferArea = .{
     .y = 0,
 };
 
-/// A helper class for managing a chain of DMA packets.
+/// A helper struct for managing a chain of DMA packets.
 const DmaChain = struct {
     arena: std.mem.Allocator,
     // The first DMA tag. We need to keep a pointer to this so DMA knows where to start sending from.

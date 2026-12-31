@@ -1,4 +1,5 @@
 const gpu = @import("psx").gpu;
+const gp0 = @import("psx").gp0;
 const gp1 = @import("psx").gp1;
 const irq = @import("psx").irq;
 const dma = @import("psx").dma;
@@ -130,3 +131,56 @@ pub const DmaChain = struct {
         };
     }
 };
+
+const DMA_CHUNK_SIZE = 8;
+
+pub fn sendVramData(
+    data: *const anyopaque,
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
+) void {
+    waitForGpuDmaDone();
+
+    // Disconnect the GPU from DMA and manually send the GP0 command headers to
+    // kick off the VRAM upload.
+    gpu.GP1.* = gp1.dmaDirection(.off);
+    waitForGp0Ready();
+
+    gpu.GP0.* = gp0.vramWrite();
+    gpu.GP0.* = gp0.xy(@bitCast(x), @bitCast(y));
+    gpu.GP0.* = gp0.xy(@bitCast(width), @bitCast(height));
+    // GP0 expects to receive the data next.
+
+    // Calculate how many 32-bit words need to be sent based on the texture's
+    // area, assuming 16bpp and rounding up.
+    var length = ((width * height) + 1) / 2;
+
+    waitForGp0Ready();
+
+    // If the transfer length is not a multiple of the chunk size, manually
+    // add the first few words into GP0 until it is, then send the rest via DMA.
+    var ptr: [*]const u32 = @ptrCast(@alignCast(data));
+    const breakaways = length % DMA_CHUNK_SIZE;
+
+    for (0..breakaways) |_| {
+        gpu.GP0.* = @intFromPtr(ptr);
+        ptr += 1;
+        length -= 1;
+    }
+
+    if (length > 0) {
+        gpu.GP1.* = gp1.dmaDirection(.write);
+        dma.BASE(.gpu).* = @intFromPtr(ptr);
+        dma.BLOCK(.gpu).* = dma.DmaBlockControl{
+            .words = DMA_CHUNK_SIZE,
+            .blocks = @truncate(length / DMA_CHUNK_SIZE),
+        };
+        dma.CHAN(.gpu).* = dma.DmaChannelControl{
+            .mode = .slice,
+            .transfer_dir = .ram_to_device,
+            .start = true,
+        };
+    }
+}

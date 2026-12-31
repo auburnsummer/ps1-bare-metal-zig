@@ -19,6 +19,8 @@
 // terminal window run:
 //  `nc localhost 6699` (or whatever port you configured it to) to see the output.
 
+// These examples make use of the `psx` module. This module contains structs that
+// map to the PS1's hardware registers. Reference: https://psx-spx.consoledev.net/
 const sio = @import("psx").sio;
 const common = @import("psx").common;
 
@@ -38,7 +40,6 @@ fn printCharacter(char: u8) void {
     }
 }
 
-// The entry point for our program.
 pub fn main() noreturn {
     // Reset the serial interface...
     sio.CTRL(1).reset = true;

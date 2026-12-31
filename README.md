@@ -5,9 +5,20 @@ This is not intended to be a primary resource for PlayStation 1 development in g
 
 # Running
 
+Setup Python:
+
+```
+cd tools
+python -m .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Then:
+
 `zig build`
 
-You can build individual examples:
+You can also build individual examples:
 
 `zig build 00_helloWorld`
 

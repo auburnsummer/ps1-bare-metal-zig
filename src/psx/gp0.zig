@@ -19,6 +19,17 @@ pub const Texpage = packed struct(u9) {
     texpage_colors: gpu.TexpageColors = .bits_4,
 };
 
+/// A Color Lookup Table (CLUT) refers to a 16x1 or 256x1 (depending on
+/// how many colors the palette has) which can be used for indexed textures.
+/// REF: https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#clut-attribute-color-lookup-table-aka-palette
+pub const Clut = packed struct(u16) {
+    /// 0-5  CLX  X coordinate X/16  (ie. in 16-halfword steps)
+    x: u6 = 0,
+    /// 6-14 CLY  Y coordinate 0-511 (ie. in 1-line steps)  ;\on v0 GPU (max 1 MB VRAM)
+    y: u9 = 0,
+    _: u1 = 0,
+};
+
 pub const Rgb = packed struct(u24) {
     r: u8 = 0,
     g: u8 = 0,
@@ -222,7 +233,7 @@ pub fn clearCache() u32 {
 pub const UV = packed struct(u32) {
     u: u8 = 0,
     v: u8 = 0,
-    clut: u16 = 0,
+    clut: Clut = .{},
 };
 
 pub fn uv(args: UV) u32 {

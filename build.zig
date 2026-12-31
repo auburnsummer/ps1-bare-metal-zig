@@ -13,6 +13,8 @@ fn addExample(
     modcornet: *Module,
     modrt: *Module,
     asset16: LazyPath,
+    asset4_tex: LazyPath,
+    asset4_palette: LazyPath,
     pcsx: bool,
 ) void {
     const step = b.step(name, "");
@@ -33,6 +35,12 @@ fn addExample(
 
     modexample.addAnonymousImport("test16bpp.dat", .{
         .root_source_file = asset16,
+    });
+    modexample.addAnonymousImport("test4bpp.texture.dat", .{
+        .root_source_file = asset4_tex,
+    });
+    modexample.addAnonymousImport("test4bpp.palette.dat", .{
+        .root_source_file = asset4_palette,
     });
 
     var entry = b.addExecutable(.{
@@ -115,6 +123,12 @@ pub fn build(b: *std.Build) void {
     asset16.addFileArg2(b.path("./assets/test16bpp.png"), .{});
     const asset16_path = asset16.addOutputFileArg2("test16bpp.dat", .{});
 
+    const asset4 = b.addSystemCommand(&.{"python"});
+    asset4.addArgs(&.{ "./tools/convertImage.py", "--bpp=4" });
+    asset4.addFileArg2(b.path("./assets/test4bpp.png"), .{});
+    const asset4_img_path = asset4.addOutputFileArg2("test4bpp.texture.dat", .{});
+    const asset4_clut_path = asset4.addOutputFileArg2("test4bpp.palette.dat", .{});
+
     const examples = [_]Example{ .{
         .name = "00_helloWorld",
         .path = b.path("src/examples/00_helloWorld/main.zig"),
@@ -129,7 +143,10 @@ pub fn build(b: *std.Build) void {
         .path = b.path("src/examples/03_dmaChain/main.zig"),
     }, .{
         .name = "04_textures",
-        .path = b.path("src/examples/04_textures//main.zig"),
+        .path = b.path("src/examples/04_textures/main.zig"),
+    }, .{
+        .name = "05_palettes",
+        .path = b.path("src/examples/05_palettes/main.zig"),
     } };
     for (examples) |example| {
         addExample(
@@ -141,6 +158,8 @@ pub fn build(b: *std.Build) void {
             modcornet,
             modrt,
             asset16_path,
+            asset4_img_path,
+            asset4_clut_path,
             pcsx,
         );
     }

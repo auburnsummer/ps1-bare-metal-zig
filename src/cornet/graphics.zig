@@ -132,7 +132,7 @@ pub const DmaChain = struct {
     }
 };
 
-const DMA_CHUNK_SIZE = 8;
+const DMA_CHUNK_SIZE = 16;
 
 pub fn sendVramData(
     data: *const anyopaque,

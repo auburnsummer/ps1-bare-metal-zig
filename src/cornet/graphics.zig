@@ -155,29 +155,29 @@ pub fn sendVramData(
 
     // Calculate how many 32-bit words need to be sent based on the texture's
     // area, assuming 16bpp and rounding up.
-    var length = ((width * height) + 1) / 2;
+    const length = ((width * height) + 1) / 2;
 
     waitForGp0Ready();
 
     // If the transfer length is not a multiple of the chunk size, manually
-    // add the first few words into GP0 until it is, then send the rest via DMA.
-    var ptr = data;
+    // add the first few words into GP0 until it is a multiple, then send the
+    // rest via DMA.
     const breakaways = length % DMA_CHUNK_SIZE;
 
-    for (0..breakaways) |_| {
-        gpu.GP0.* = ptr[0];
-        ptr += 1;
-        length -= 1;
+    for (0..breakaways) |i| {
+        gpu.GP0.* = data[i];
     }
 
     waitForGp0Ready();
 
-    if (length > 0) {
+    const remaining = length - breakaways;
+
+    if (remaining > 0) {
         gpu.GP1.* = gp1.dmaDirection(.write);
-        dma.BASE(.gpu).* = @intFromPtr(ptr);
+        dma.BASE(.gpu).* = @intFromPtr(&data[breakaways]);
         dma.BLOCK(.gpu).* = dma.DmaBlockControl{
             .words = DMA_CHUNK_SIZE,
-            .blocks = @truncate(length / DMA_CHUNK_SIZE),
+            .blocks = @truncate(remaining / DMA_CHUNK_SIZE),
         };
         dma.CHAN(.gpu).* = dma.DmaChannelControl{
             .mode = .slice,

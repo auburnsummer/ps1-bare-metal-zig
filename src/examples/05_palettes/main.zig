@@ -25,8 +25,8 @@ const TextureInfo = struct {
 };
 
 fn uploadIndexedTexture(
-    image: *const anyopaque,
-    palette: *const anyopaque,
+    image: [*]const u32,
+    palette: [*]const u32,
     image_x: u32,
     image_y: u32,
     palette_x: u32,
@@ -35,7 +35,6 @@ fn uploadIndexedTexture(
     height: u32,
     color_depth: gpu.TexpageColors,
 ) TextureInfo {
-    std.log.info("1", .{});
     if (width > 256 or height > 256) {
         @panic("width or height");
     }
@@ -59,9 +58,7 @@ fn uploadIndexedTexture(
         width / width_divisor,
         height,
     );
-    std.log.info("2", .{});
     graphics.waitForGpuDmaDone();
-    std.log.info("3", .{});
     graphics.sendVramData(
         palette,
         palette_x,
@@ -69,9 +66,7 @@ fn uploadIndexedTexture(
         num_colors,
         1,
     );
-    std.log.info("4", .{});
     graphics.waitForGpuDmaDone();
-    std.log.info("5", .{});
     gpu.GP0.* = gp0.clearCache();
 
     return .{
@@ -93,7 +88,9 @@ fn uploadIndexedTexture(
 }
 
 const texture_data align(4) = @embedFile("test4bpp.texture.dat").*;
+const texture_ptr: [*]const u32 = @ptrCast(&texture_data);
 const palette_data align(4) = @embedFile("test4bpp.palette.dat").*;
+const palette_ptr: [*]const u32 = @ptrCast(&palette_data);
 
 const SCREEN_HRES: gpu.HorizontalResolution = .res_320;
 const SCREEN_VRES: gpu.VerticalResolution = .res_240;
@@ -134,8 +131,8 @@ pub fn main() noreturn {
     );
 
     const texture = uploadIndexedTexture(
-        &texture_data,
-        &palette_data,
+        texture_ptr,
+        palette_ptr,
         SCREEN_WIDTH * 2,
         0,
         0,

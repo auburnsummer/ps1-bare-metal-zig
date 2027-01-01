@@ -135,7 +135,7 @@ pub const DmaChain = struct {
 const DMA_CHUNK_SIZE = 16;
 
 pub fn sendVramData(
-    data: *const anyopaque,
+    data: [*]const u32,
     x: u32,
     y: u32,
     width: u32,
@@ -161,14 +161,16 @@ pub fn sendVramData(
 
     // If the transfer length is not a multiple of the chunk size, manually
     // add the first few words into GP0 until it is, then send the rest via DMA.
-    var ptr: [*]const u32 = @ptrCast(@alignCast(data));
+    var ptr = data;
     const breakaways = length % DMA_CHUNK_SIZE;
 
     for (0..breakaways) |_| {
-        gpu.GP0.* = @intFromPtr(ptr);
+        gpu.GP0.* = ptr[0];
         ptr += 1;
         length -= 1;
     }
+
+    waitForGp0Ready();
 
     if (length > 0) {
         gpu.GP1.* = gp1.dmaDirection(.write);

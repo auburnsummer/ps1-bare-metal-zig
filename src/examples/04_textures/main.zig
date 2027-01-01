@@ -33,6 +33,8 @@ const std = @import("std");
 
 // We're going to convert our texture into raw binary data using a Python script
 // which is available to be embedded using @embedFile. See build.zig for details.
+// @embedFile has 1-byte alignment, but we want the texture to be aligned to 4-byte
+// boundaries for DMA. We can enforce that with an `align(4)` annotation on the deferenced data.
 const image_data align(4) = @embedFile("test16bpp.dat").*;
 const image: [*]const u32 = @ptrCast(&image_data);
 

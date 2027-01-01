@@ -9,6 +9,7 @@ const dma = @import("psx").dma;
 
 const graphics = @import("cornet").graphics;
 const stdio = @import("cornet").stdio;
+const color = @import("cornet").color;
 
 const std = @import("std");
 
@@ -39,12 +40,12 @@ fn uploadIndexedTexture(
         @panic("width or height");
     }
 
-    // how large the palette is
+    // How large the palette is
     const num_colors: u32 = if (color_depth == .bits_8) 256 else 16;
-    // by what factor the image is squished horizontally in VRAM
+    // By what factor the image is squished horizontally in VRAM
     const width_divisor: u32 = if (color_depth == .bits_8) 2 else 4;
 
-    // make sure the palette is aligned correctly within VRAM
+    // Make sure the palette is aligned correctly within VRAM.
     if (palette_x % 16 != 0) {
         @panic("palette not mod 16");
     }
@@ -142,10 +143,50 @@ pub fn main() noreturn {
         .bits_4,
     );
 
+    // We'll produce some other palettes by swapping the R, G, and B values.
+    // These will sit just below the original palette in VRAM.
+    var palette2: [8]u32 align(4) = @splat(0);
+    var palette3: [8]u32 align(4) = @splat(0);
+    const Layout = packed struct(u32) {
+        first: color.Rgb16,
+        second: color.Rgb16,
+    };
+    for (0..8) |i| {
+        const orig: Layout = @bitCast(palette_ptr[i]);
+        palette2[i] = @bitCast(Layout{
+            .first = .{
+                .r = orig.first.b,
+                .g = orig.first.r,
+                .b = orig.first.g,
+            },
+            .second = .{
+                .r = orig.second.b,
+                .g = orig.second.r,
+                .b = orig.second.g,
+            },
+        });
+        palette3[i] = @bitCast(Layout{
+            .first = .{
+                .r = orig.first.g,
+                .g = orig.first.b,
+                .b = orig.first.r,
+            },
+            .second = .{
+                .r = orig.second.g,
+                .g = orig.second.b,
+                .b = orig.second.r,
+            },
+        });
+    }
+    graphics.sendVramData(&palette2, 0, SCREEN_HEIGHT + 1, 16, 1);
+    graphics.sendVramData(&palette3, 0, SCREEN_HEIGHT + 2, 16, 1);
+
     var x: i16 = 0;
     var y: i16 = 0;
     var dx: i16 = 1;
     var dy: i16 = 1;
+
+    var palette_idx: u8 = 0;
 
     var second_buffer = false;
 
@@ -195,7 +236,10 @@ pub fn main() noreturn {
         packet.data[3] = gp0.uv(.{
             .u = texture.u,
             .v = texture.v,
-            .clut = texture.clut,
+            .clut = .{
+                .x = texture.clut.x,
+                .y = texture.clut.y + palette_idx,
+            },
         });
         packet.data[4] = gp0.xy(texture.width, texture.height);
 
@@ -204,9 +248,14 @@ pub fn main() noreturn {
 
         if (x <= 0 or x >= (SCREEN_WIDTH - 32)) {
             dx = -dx;
+            palette_idx = palette_idx + 1;
         }
         if (y <= 0 or y >= (SCREEN_HEIGHT - 32)) {
             dy = -dy;
+            palette_idx = palette_idx + 1;
+        }
+        if (palette_idx > 2) {
+            palette_idx = 0;
         }
 
         graphics.waitForGpuDmaDone();

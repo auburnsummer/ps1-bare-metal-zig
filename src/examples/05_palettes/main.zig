@@ -2,6 +2,22 @@
 // ps1-bare-metal-zig - Copyright (c) 2026 auburnsummer
 // SPDX-License-Identifier: MIT
 
+// In true DVD screensaver fashion, in this tutorial we will make the bounding
+// image change colors when it bounces. To do this efficiently, instead of using
+// a raw texture (where the pixels in VRAM directly represent the pixels of the texture),
+// we will use an indexed color texture. An indexed color texture has a limited
+// number of colors which are stored in VRAM seperately, known as a "palette" or "CLUT"
+// ("colour lookup table"). The texture itself only stores indexes to the palette.
+//
+// The PS1's GPU supports two indexed color formats: 4 bits per pixel (up to 16 colors)
+// and 8 bits per pixel (up to 256 colors). 4bpp and 8bpp textures are stored in VRAM
+// "squished" horizontally, taking up half or a quarter of the size of an equivalent
+// 16bpp texture respectively. Palettes are simply 16x1 or 256x1 16bpp images that can
+// be placed anywhere in VRAM, with some minimal restrictions on alignment (their X
+// coordinate must be a multiple of 16). In this example, we will upload a variety of
+// palettes to VRAM alongside the image, and switch the palette used to draw the image
+// on each bounce.
+
 const gpu = @import("psx").gpu;
 const gp1 = @import("psx").gp1;
 const gp0 = @import("psx").gp0;
@@ -143,7 +159,7 @@ pub fn main() noreturn {
         .bits_4,
     );
 
-    // We'll produce some other palettes by swapping the R, G, and B values.
+    // We'll produce some other palettes by swapping the R, G, and B values around.
     // These will sit just below the original palette in VRAM.
     var palette2: [8]u32 align(4) = @splat(0);
     var palette3: [8]u32 align(4) = @splat(0);
@@ -186,7 +202,7 @@ pub fn main() noreturn {
     var dx: i16 = 1;
     var dy: i16 = 1;
 
-    var palette_idx: u8 = 0;
+    var palette_idx: u8 = 0; // 0, 1 or 2
 
     var second_buffer = false;
 
